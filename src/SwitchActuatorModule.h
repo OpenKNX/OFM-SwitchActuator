@@ -1,6 +1,7 @@
 #pragma once
 #include "OpenKNX.h"
 #include "SwitchActuatorChannel.h"
+#include "SwitchActuatorDiag.h"
 #include "hardware.h"
 #include "knxprod.h"
 
@@ -56,6 +57,11 @@ class SwitchActuatorModule : public OpenKNX::Module
     void showHelp() override;
     bool processCommand(const std::string cmd, bool diagnoseKo) override;
     void runTestMode();
+
+#ifdef OPENKNX_SWA_I2C_DIAG
+    SwitchActuatorDiag diag;
+    void resyncChannels();
+#endif
 
   private:
     SwitchActuatorChannel *channel[OPENKNX_SWA_CHANNEL_COUNT];

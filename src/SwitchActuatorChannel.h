@@ -59,6 +59,9 @@ class SwitchActuatorChannel : public OpenKNX::Channel
     bool isRelayActive();
     void savePower();
     bool restorePower();
+#ifdef OPENKNX_SWA_I2C_DIAG
+    void resync();
+#endif
 
 #ifdef OPENKNX_SWA_BL0942_SPI
     float getPower();

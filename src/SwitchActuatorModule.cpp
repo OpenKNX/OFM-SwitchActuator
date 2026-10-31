@@ -73,6 +73,10 @@ void SwitchActuatorModule::setup(bool configured)
         channel[i] = new SwitchActuatorChannel(i);
         channel[i]->setup(configured);
     }
+
+#ifdef OPENKNX_SWA_I2C_DIAG
+    diag.setup();
+#endif
 }
 
 void SwitchActuatorModule::loop()
@@ -96,12 +100,24 @@ void SwitchActuatorModule::loop()
     SwaStatus::sendValue<float>(KoSWA_TotalCurrent, DPT_Value_Electric_Current, ParamSWA_TotalCurrentSend, false, totalCurrent, _statusTotalCurrent, ParamSWA_TotalCurrentSendCyclicTimeMS, ParamSWA_TotalCurrentSendMinChangePercent, ParamSWA_TotalCurrentSendMinChangeAbsolute, SwaStatus::SEND_RATE_MS, true, 1000.0f);
     SwaStatus::sendValue<float>(KoSWA_TotalPower, DPT_Value_Power, ParamSWA_TotalPowerSend, false, totalPower, _statusTotalPower, ParamSWA_TotalPowerSendCyclicTimeMS, ParamSWA_TotalPowerSendMinChangePercent, ParamSWA_TotalPowerSendMinChangeAbsolute, SwaStatus::SEND_RATE_MS);
 #endif
+
+#ifdef OPENKNX_SWA_I2C_DIAG
+    diag.loop();
+#endif
 }
 
 void SwitchActuatorModule::doSwitchChannel(uint8_t channelIndex, bool active, bool syncSwitch)
 {
     channel[channelIndex]->doSwitch(active, syncSwitch);
 }
+
+#ifdef OPENKNX_SWA_I2C_DIAG
+void SwitchActuatorModule::resyncChannels()
+{
+    for (uint8_t i = 0; i < MIN(ParamSWA_VisibleChannels, OPENKNX_SWA_CHANNEL_COUNT); i++)
+        channel[i]->resync();
+}
+#endif
 
 bool SwitchActuatorModule::getChannelStatus(uint8_t channelIndex)
 {
@@ -199,6 +215,9 @@ void SwitchActuatorModule::showHelp()
     logInfo("sa switch <channel> 0-1", "set (1) / reset (0) channel a-%c", OPENKNX_SWA_CHANNEL_COUNT-1+'a');
     logInfo("sa toggle <channel>", "toggle channel a-%c", OPENKNX_SWA_CHANNEL_COUNT-1+'a');
     logInfo("sa test mode", "Test all channels one after the other.");
+#ifdef OPENKNX_SWA_I2C_DIAG
+    diag.showHelp();
+#endif
 }
 
 bool SwitchActuatorModule::processCommand(const std::string cmd, bool diagnoseKo)
@@ -241,6 +260,12 @@ bool SwitchActuatorModule::processCommand(const std::string cmd, bool diagnoseKo
         runTestMode();
         return true;
     }
+#ifdef OPENKNX_SWA_I2C_DIAG
+    else if (diag.processCommand(cmd, diagnoseKo))
+    {
+        return true;
+    }
+#endif
 
     // Commands starting with sa are our diagnose commands
     logInfoP("sa (SwitchActuator) command with bad args");

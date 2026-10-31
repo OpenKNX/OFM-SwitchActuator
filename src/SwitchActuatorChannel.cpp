@@ -360,6 +360,9 @@ void SwitchActuatorChannel::doSwitchInternal(bool active, bool syncSwitch)
         openknx.gpio.digitalWrite(RELAY_RESET_PINS[_channelIndex], OPENKNX_SWA_RESET_ACTIVE_ON);
     }
     relayBistableImpulsTimer = delayTimerInit();
+#ifdef OPENKNX_SWA_I2C_DIAG
+    openknxSwitchActuatorModule.diag.notifyPulse(_channelIndex);
+#endif
 
     logDebugP("Set channel status %u", active);
     KoSWA_ChStatus.value(active, DPT_Switch);
@@ -575,6 +578,29 @@ void SwitchActuatorChannel::relaisOff()
     openknx.gpio.digitalWrite(RELAY_RESET_PINS[_channelIndex], !OPENKNX_SWA_RESET_ACTIVE_ON);
 #endif
 }
+
+#ifdef OPENKNX_SWA_I2C_DIAG
+void SwitchActuatorChannel::resync()
+{
+#if OPENKNX_SWA_CHANNEL_COUNT > 0
+    if (ParamSWA_ChActive != 1)
+        return;
+
+    // repeat the coil pulse for the current state, status is not changed or sent
+    bool active = isRelayActive();
+    bool activeSet = ParamSWA_ChOperationMode ? !active : active;
+    logDebugP("Resync relay state activeSet=%u", activeSet);
+
+    relaisOff();
+    if (activeSet)
+        openknx.gpio.digitalWrite(RELAY_SET_PINS[_channelIndex], OPENKNX_SWA_SET_ACTIVE_ON);
+    else
+        openknx.gpio.digitalWrite(RELAY_RESET_PINS[_channelIndex], OPENKNX_SWA_RESET_ACTIVE_ON);
+    relayBistableImpulsTimer = delayTimerInit();
+    openknxSwitchActuatorModule.diag.notifyPulse(_channelIndex);
+#endif
+}
+#endif
 
 bool SwitchActuatorChannel::isRelayActive()
 {
