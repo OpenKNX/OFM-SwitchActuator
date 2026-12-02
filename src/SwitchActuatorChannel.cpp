@@ -80,6 +80,20 @@ void SwitchActuatorChannel::processSwitchInput(bool newActive)
 
     if (newActive == (bool)KoSWA_ChStatus.value(DPT_Switch))
     {
+        // the status does not change yet while a switch is pending: switching off during the switch on delay or the
+        // interlock pause cancels the switch on, switching on during the switch off delay cancels the switch off
+        if (!newActive && (turnOnDelayTimer > 0 || _interlockPending))
+        {
+            logDebugP("Pending switch on cancelled");
+            turnOnDelayTimer = 0;
+            _interlockPending = false;
+        }
+        else if (newActive && turnOffDelayTimer > 0)
+        {
+            logDebugP("Pending switch off cancelled");
+            turnOffDelayTimer = 0;
+        }
+
         // resend status anyway, so a sender repeating its command because a previous status
         // telegram got lost will receive the status again
         logDebugP("New value equals current status, resend status");
