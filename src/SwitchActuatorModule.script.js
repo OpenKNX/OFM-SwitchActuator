@@ -1,23 +1,31 @@
 
-// Synchronous switching, one central calculation for all channels (SWA_Relation in SwitchActuatorModule.share.xml).
+// Synchronous switching and interlock, one central calculation for all channels (SWA_Relation in SwitchActuatorModule.share.xml).
 // The checkboxes are the setting, SWA_Relation (LR only) never changes them, only SWA_RelationReset unchecks them:
 //   L: Trigger (e.g. hardware selection), Visible (visible channels), Active<c> (copy ActiveCopy<c> from SWA_RelationReset),
-//      Sync<c>_<k> (checkbox "channel k switches synchronously" in the main channel c, several can be checked)
+//      Sync<c>_<k> (checkbox "channel k switches synchronously" in the main channel c, several can be checked),
+//      Interlock<c>_<k> (checkbox "interlocked with channel k" in channel c, only one, the others are hidden then)
 //   R: SyncOwner<c> (channel that has checked channel c for sync, also invalid, 0 = none), Target<c> (valid main channel,
 //      0 = not synchronous, stored for the firmware), Mask<c> (bit j-1: channel j is synchronous to channel c),
-//      First<c> (first channel with a sync box in channel c, 0 = none), State<c> (coupling of channel c, see below)
+//      First<c> (first channel with a sync box in channel c, 0 = none), InterlockChecked<c> (checked interlock box, 0 = none),
+//      InterlockTarget<c> (valid interlocked channel, 0 = none, stored), InterlockOwner<c> (channel that has checked channel c,
+//      0 = none), InterlockFirst<c> (first channel c could be interlocked with, 0 = none), State<c> (coupling of channel c, see
+//      below)
 // Sync: the channel with the checked boxes is the main channel, the checked channels follow it. A channel follows only one main
 // channel (the current one is kept while still checked, otherwise the lowest). A selection is valid if both channels are visible,
-// the main channel is active ("without function": not valid) and follows no other channel, and the follower is no main channel.
-// An invalid selection stays checked and becomes valid again (e.g. other hardware and back).
+// the main channel is active ("without function": not valid) and follows no other channel, and the follower is no main channel and
+// not interlocked. An invalid selection stays checked and becomes valid again (e.g. other hardware and back).
+// Interlock: the channel with the checked box (owner) and the checked channel form a pair. Both must be visible and active,
+// neither may be synchronous and the checked channel must not be part of another pair.
 // A box of or for an inactive channel is ignored (SWA_RelationReset unchecks them, this is only a safeguard).
 // State<c>: 0 free, 1 main channel (has checked a visible channel for sync), 2 checked by another channel for sync (follower),
-//           5 not visible or not active. The user interface shows only the part that fits the state.
+//           3 interlock box checked, 4 checked by another channel for interlock, 5 not visible or not active. Synchronous
+//           switching and interlock exclude each other, the user interface shows only the part that fits the state.
 function SWA_RelationLR(input, output, context) {
     var count = context.Count;
     var visible = Number(input.Visible);
     if (!(visible >= 1 && visible <= count))
         visible = count;
+    var lockChecked = SWA_RelationChecked(input, output, count, "Interlock", "InterlockChecked");
 
     // main channel of a sync follower: a visible channel that has checked it, the current one is kept while still checked
     var syncOwner = [0];
@@ -44,6 +52,20 @@ function SWA_RelationLR(input, output, context) {
         isMain.push(main);
     }
 
+    // owner of an interlocked channel: a visible channel that has checked it, the current one is kept while still checked
+    var owner = [0];
+    for (var k = 1; k <= count; k++) {
+        var current = Number(output["InterlockOwner" + k]);
+        var o = 0;
+        if (current > 0 && current <= visible && current != k && lockChecked[current] == k)
+            o = current;
+        for (var j = 1; j <= visible && o == 0; j++) {
+            if (j != k && lockChecked[j] == k)
+                o = j;
+        }
+        owner.push(o);
+    }
+
     var state = [5];
     for (var c = 1; c <= count; c++) {
         var s = 0;
@@ -53,13 +75,17 @@ function SWA_RelationLR(input, output, context) {
             s = 1;
         else if (syncOwner[c] > 0)
             s = 2;
+        else if (lockChecked[c] > 0)
+            s = 3;
+        else if (owner[c] > 0)
+            s = 4;
         state.push(s);
     }
 
     var targets = [0];
     for (var k = 1; k <= count; k++) {
         var m = syncOwner[k];
-        var valid = m > 0 && k <= visible && state[m] == 1 && syncOwner[m] == 0 && !isMain[k];
+        var valid = m > 0 && k <= visible && state[m] == 1 && syncOwner[m] == 0 && !isMain[k] && lockChecked[k] == 0 && owner[k] == 0;
         targets.push(valid ? m : 0);
     }
     var info = [0];
@@ -68,6 +94,7 @@ function SWA_RelationLR(input, output, context) {
     for (var m = 1; m <= count; m++) {
         var mask = 0;
         var first = 0;
+        var lockFirst = 0;
         for (var j = 1; j <= visible; j++) {
             if (j == m)
                 continue;
@@ -76,16 +103,29 @@ function SWA_RelationLR(input, output, context) {
             // sync box shown in channel m: free channel or already checked by m
             if (first == 0 && (state[j] == 0 || syncOwner[j] == m))
                 first = j;
+            if (lockFirst == 0 && state[j] == 0)
+                lockFirst = j;
         }
+        var lockBox = lockChecked[m];
+        var lockValid = state[m] == 3 && lockBox > 0 && lockBox <= visible && state[lockBox] == 4 && owner[lockBox] == m;
         SWA_RelationSet(output, "SyncOwner" + m, syncOwner[m]);
         SWA_RelationSet(output, "Target" + m, targets[m]);
         SWA_RelationSet(output, "Mask" + m, mask);
         SWA_RelationSet(output, "First" + m, first);
+        SWA_RelationSet(output, "InterlockChecked" + m, lockBox);
+        SWA_RelationSet(output, "InterlockTarget" + m, lockValid ? lockBox : 0);
+        SWA_RelationSet(output, "InterlockOwner" + m, owner[m]);
+        SWA_RelationSet(output, "InterlockFirst" + m, lockFirst);
         SWA_RelationSet(output, "State" + m, state[m]);
-        // overview on the page "Kanalauswahl" (PT-SWACouplingInfo): main channel, synchronous with k
-        if (targets[m] > 0)
+        // overview on the page "Kanalauswahl" (PT-SWACouplingInfo): main channel, synchronous with k, interlocked with k
+        // (for both channels of the pair)
+        if (lockValid) {
+            info[m] = 30 + lockBox;
+            info[lockBox] = 30 + m;
+        }
+        else if (targets[m] > 0)
             info[m] = 10 + targets[m];
-        else if (mask > 0)
+        else if (mask > 0 && info[m] == 0)
             info[m] = 1;
     }
     for (var m = 1; m <= count; m++)
@@ -97,11 +137,32 @@ function SWA_RelationBox(input, boxName, c, k) {
     return Number(input[boxName + c + "_" + k]) == 1 && Number(input["Active" + c]) != 0;
 }
 
+// checked box per channel (index 0 unused); a box for an inactive channel (0) is ignored and hidden, the channel can choose
+// another one (SWA_RelationReset unchecks them, this is only a safeguard). The current one (output <checkedName><c>) is kept
+// while it is still checked
+function SWA_RelationChecked(input, output, count, boxName, checkedName) {
+    var checked = [0];
+    for (var c = 1; c <= count; c++) {
+        var box = 0;
+        if (Number(input["Active" + c]) != 0) {
+            var current = Number(output[checkedName + c]);
+            if (current > 0 && current <= count && current != c && Number(input[boxName + c + "_" + current]) == 1 && Number(input["Active" + current]) != 0)
+                box = current;
+            for (var k = 1; k <= count && box == 0; k++) {
+                if (k != c && Number(input[boxName + c + "_" + k]) == 1 && Number(input["Active" + k]) != 0)
+                    box = k;
+            }
+        }
+        checked.push(box);
+    }
+    return checked;
+}
+
 // channel activity and kind of coupling (SWA_RelationReset): copy of the activity for SWA_Relation.
-// A channel that is inactive loses its couplings, all its own sync boxes and all boxes of other channels for it are
-// unchecked (they do not come back when it is active again). "Art der Kopplung" (Type<c>: 0 none, 1 sync) keeps
-// the own boxes only for the synchronisation. The ETS then runs SWA_Relation (cascading)
-//   L: Active<c>, Type<c>   R: ActiveCopy<c>, Sync<c>_<k>
+// A channel that is inactive loses its couplings, all its own sync and interlock boxes and all boxes of other channels for it are
+// unchecked (they do not come back when it is active again). "Art der Kopplung" (Type<c>: 0 none, 1 sync, 2 interlock) keeps
+// only the own boxes of the chosen kind. The ETS then runs SWA_Relation (cascading)
+//   L: Active<c>, Type<c>   R: ActiveCopy<c>, Sync<c>_<k>, Interlock<c>_<k>
 function SWA_RelationResetLR(input, output, context) {
     var count = context.Count;
     for (var c = 1; c <= count; c++) {
@@ -111,8 +172,12 @@ function SWA_RelationResetLR(input, output, context) {
         for (var k = 1; k <= count; k++) {
             if (active == 0 || type != 1)
                 SWA_RelationSet(output, "Sync" + c + "_" + k, 0);
-            if (active == 0)
+            if (active == 0 || type != 2)
+                SWA_RelationSet(output, "Interlock" + c + "_" + k, 0);
+            if (active == 0) {
                 SWA_RelationSet(output, "Sync" + k + "_" + c, 0);
+                SWA_RelationSet(output, "Interlock" + k + "_" + c, 0);
+            }
         }
     }
 }

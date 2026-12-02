@@ -6,7 +6,8 @@
       <ApplicationPrograms>
         <ApplicationProgram Id="%AID%" ProgramType="ApplicationProgram" MaskVersion="MV-07B0" Name="SWT" LoadProcedureStyle="MergedProcedure" PeiType="0" DefaultLanguage="de" DynamicTableManagement="false" Linkable="true" MinEtsVersion="4.0" ApplicationNumber="0" ApplicationVersion="0" ReplacesVersions="0">
           <op:partParams name="SYNC">
-            <!-- one instance per channel of the module (checkbox "synchronous with channel %SyN%" in channel %C%) -->
+            <!-- one instance per channel of the module (checkboxes "synchronous with channel %SyN%" and "interlocked with
+                 channel %SyN%" in channel %C%) -->
             <op:param name="%SyN%" value="1" />   <!-- number of the other channel -->
             <op:param name="%SyL%" value="A" />   <!-- letter of the other channel -->
             <op:param name="%SyCC%" value="01" /> <!-- number of the other channel with 2 digits (like %CC%) -->
@@ -18,22 +19,28 @@
                    them. Checked in the main channel %C%: channel %SyN% switches synchronously with it, several can be checked.
                    Only SWA_RelationReset unchecks them (channel inactive) -->
               <Parameter Id="%AID%_P-%TT%%CC%%SyID%" Name="Ch%C%SyncWith%SyN%" ParameterType="%AID%_PT-CheckBox" Text="Kanal %SyL%" Value="0" />
+              <!-- interlock ("Verriegelung") with channel %SyN%, no memory like the sync checkboxes: SWA_Relation derives
+                   Ch%C%InterlockTarget from them -->
+              <Parameter Id="%AID%_P-%TT%%CC%3%SyCC%" Name="Ch%C%InterlockWith%SyN%" ParameterType="%AID%_PT-CheckBox" Text="Kanal %SyL%" Value="0" />
             </Parameters>
             <ParameterRefs>
               <ParameterRef Id="%AID%_P-%TT%%CC%%SyID%_R-%TT%%CC%%SyID%01" RefId="%AID%_P-%TT%%CC%%SyID%" />
+              <ParameterRef Id="%AID%_P-%TT%%CC%3%SyCC%_R-%TT%%CC%3%SyCC%01" RefId="%AID%_P-%TT%%CC%3%SyCC%" />
             </ParameterRefs>
-            <!-- checkbox "synchronous with channel %SyN%" in channel %C%: input (L) of SWA_Relation and output (R) of
-                 SWA_RelationReset, the ETS chains both calculations (cascading) -->
+            <!-- checkboxes "synchronous with channel %SyN%" and "interlocked with channel %SyN%" in channel %C%: input (L) of
+                 SWA_Relation and output (R) of SWA_RelationReset, the ETS chains both calculations (cascading) -->
             <ParameterCalculations>
               <ParameterCalculation Name="Checkboxes">
                 <LParameters>
                   <ParameterRefRef RefId="%AID%_P-%TT%%CC%%SyID%_R-%TT%%CC%%SyID%01" AliasName="Sync%C%_%SyN%" />
+                  <ParameterRefRef RefId="%AID%_P-%TT%%CC%3%SyCC%_R-%TT%%CC%3%SyCC%01" AliasName="Interlock%C%_%SyN%" />
                 </LParameters>
               </ParameterCalculation>
               <!-- the same checkboxes as output of SWA_RelationReset (it unchecks them when a channel becomes inactive) -->
               <ParameterCalculation Name="ResetBoxes">
                 <RParameters>
                   <ParameterRefRef RefId="%AID%_P-%TT%%CC%%SyID%_R-%TT%%CC%%SyID%01" AliasName="Sync%C%_%SyN%" />
+                  <ParameterRefRef RefId="%AID%_P-%TT%%CC%3%SyCC%_R-%TT%%CC%3%SyCC%01" AliasName="Interlock%C%_%SyN%" />
                 </RParameters>
               </ParameterCalculation>
             </ParameterCalculations>
@@ -510,6 +517,474 @@
                   </when>
                 </choose>
               </ParameterBlock>
+              <!-- interlock ("Verriegelung"): checkbox "interlocked with channel %SyN%" in channel %C%, one block per row of the grid
+                   (InterlockCellPart<r> holds the channels 4r-3 .. 4r). Selectable: the checked box (always, so an invalid selection can
+                   be removed) and, while no box is checked, free channels (CouplingState 0 of channel %SyN%). The own channel and all
+                   other channels are shown with a disabled checkbox (DisabledChannelBox, read only) -->
+              <ParameterBlock Id="%AID%_PB-nnn" Name="InterlockCellPart1">
+                <choose ParamRefId="%AID%_UP-%TT%00001_R-%TT%0000101">
+                  <when test="&gt;=%SyN%">
+                    <choose ParamRefId="%AID%_P-%TT%%CC%051_R-%TT%%CC%05101">
+                      <when test="%SyN%">
+                        <choose ParamRefId="%AID%_P-%TT%%SyCC%051_R-%TT%%SyCC%05101"> <!-- Ch%SyN%Number: column in this row -->
+                          <when test="1">
+                            <ParameterSeparator Id="%AID%_PS-nnn" Text=" Kanal %SyL%" Cell="1,2" />
+                            <ParameterRefRef RefId="%AID%_P-%TT%00035_R-%TT%0003501" Cell="1,3" />
+                          </when>
+                          <when test="2">
+                            <ParameterSeparator Id="%AID%_PS-nnn" Text=" Kanal %SyL%" Cell="1,5" />
+                            <ParameterRefRef RefId="%AID%_P-%TT%00035_R-%TT%0003501" Cell="1,6" />
+                          </when>
+                          <when test="3">
+                            <ParameterSeparator Id="%AID%_PS-nnn" Text=" Kanal %SyL%" Cell="1,8" />
+                            <ParameterRefRef RefId="%AID%_P-%TT%00035_R-%TT%0003501" Cell="1,9" />
+                          </when>
+                          <when test="4">
+                            <ParameterSeparator Id="%AID%_PS-nnn" Text=" Kanal %SyL%" Cell="1,11" />
+                            <ParameterRefRef RefId="%AID%_P-%TT%00035_R-%TT%0003501" Cell="1,12" />
+                          </when>
+                        </choose>
+                      </when>
+                      <when test="!=%SyN%">
+                        <choose ParamRefId="%AID%_P-%TT%%CC%078_R-%TT%%CC%07801">
+                          <when test="%SyN%">
+                            <choose ParamRefId="%AID%_P-%TT%%SyCC%051_R-%TT%%SyCC%05101"> <!-- Ch%SyN%Number: column in this row -->
+                              <when test="1">
+                                <ParameterSeparator Id="%AID%_PS-nnn" Text=" Kanal %SyL%" Cell="1,2" />
+                                <ParameterRefRef RefId="%AID%_P-%TT%%CC%3%SyCC%_R-%TT%%CC%3%SyCC%01" Cell="1,3" />
+                              </when>
+                              <when test="2">
+                                <ParameterSeparator Id="%AID%_PS-nnn" Text=" Kanal %SyL%" Cell="1,5" />
+                                <ParameterRefRef RefId="%AID%_P-%TT%%CC%3%SyCC%_R-%TT%%CC%3%SyCC%01" Cell="1,6" />
+                              </when>
+                              <when test="3">
+                                <ParameterSeparator Id="%AID%_PS-nnn" Text=" Kanal %SyL%" Cell="1,8" />
+                                <ParameterRefRef RefId="%AID%_P-%TT%%CC%3%SyCC%_R-%TT%%CC%3%SyCC%01" Cell="1,9" />
+                              </when>
+                              <when test="4">
+                                <ParameterSeparator Id="%AID%_PS-nnn" Text=" Kanal %SyL%" Cell="1,11" />
+                                <ParameterRefRef RefId="%AID%_P-%TT%%CC%3%SyCC%_R-%TT%%CC%3%SyCC%01" Cell="1,12" />
+                              </when>
+                            </choose>
+                          </when>
+                          <when test="0">
+                            <choose ParamRefId="%AID%_P-%TT%%SyCC%081_R-%TT%%SyCC%08101">
+                              <when test="0">
+                                <choose ParamRefId="%AID%_P-%TT%%SyCC%051_R-%TT%%SyCC%05101"> <!-- Ch%SyN%Number: column in this row -->
+                                  <when test="1">
+                                    <ParameterSeparator Id="%AID%_PS-nnn" Text=" Kanal %SyL%" Cell="1,2" />
+                                    <ParameterRefRef RefId="%AID%_P-%TT%%CC%3%SyCC%_R-%TT%%CC%3%SyCC%01" Cell="1,3" />
+                                  </when>
+                                  <when test="2">
+                                    <ParameterSeparator Id="%AID%_PS-nnn" Text=" Kanal %SyL%" Cell="1,5" />
+                                    <ParameterRefRef RefId="%AID%_P-%TT%%CC%3%SyCC%_R-%TT%%CC%3%SyCC%01" Cell="1,6" />
+                                  </when>
+                                  <when test="3">
+                                    <ParameterSeparator Id="%AID%_PS-nnn" Text=" Kanal %SyL%" Cell="1,8" />
+                                    <ParameterRefRef RefId="%AID%_P-%TT%%CC%3%SyCC%_R-%TT%%CC%3%SyCC%01" Cell="1,9" />
+                                  </when>
+                                  <when test="4">
+                                    <ParameterSeparator Id="%AID%_PS-nnn" Text=" Kanal %SyL%" Cell="1,11" />
+                                    <ParameterRefRef RefId="%AID%_P-%TT%%CC%3%SyCC%_R-%TT%%CC%3%SyCC%01" Cell="1,12" />
+                                  </when>
+                                </choose>
+                              </when>
+                              <when default="true">
+                                <choose ParamRefId="%AID%_P-%TT%%SyCC%051_R-%TT%%SyCC%05101"> <!-- Ch%SyN%Number: column in this row -->
+                                  <when test="1">
+                                    <ParameterSeparator Id="%AID%_PS-nnn" Text=" Kanal %SyL%" Cell="1,2" />
+                                    <ParameterRefRef RefId="%AID%_P-%TT%00035_R-%TT%0003501" Cell="1,3" />
+                                  </when>
+                                  <when test="2">
+                                    <ParameterSeparator Id="%AID%_PS-nnn" Text=" Kanal %SyL%" Cell="1,5" />
+                                    <ParameterRefRef RefId="%AID%_P-%TT%00035_R-%TT%0003501" Cell="1,6" />
+                                  </when>
+                                  <when test="3">
+                                    <ParameterSeparator Id="%AID%_PS-nnn" Text=" Kanal %SyL%" Cell="1,8" />
+                                    <ParameterRefRef RefId="%AID%_P-%TT%00035_R-%TT%0003501" Cell="1,9" />
+                                  </when>
+                                  <when test="4">
+                                    <ParameterSeparator Id="%AID%_PS-nnn" Text=" Kanal %SyL%" Cell="1,11" />
+                                    <ParameterRefRef RefId="%AID%_P-%TT%00035_R-%TT%0003501" Cell="1,12" />
+                                  </when>
+                                </choose>
+                              </when>
+                            </choose>
+                          </when>
+                          <when default="true">
+                            <choose ParamRefId="%AID%_P-%TT%%SyCC%051_R-%TT%%SyCC%05101"> <!-- Ch%SyN%Number: column in this row -->
+                              <when test="1">
+                                <ParameterSeparator Id="%AID%_PS-nnn" Text=" Kanal %SyL%" Cell="1,2" />
+                                <ParameterRefRef RefId="%AID%_P-%TT%00035_R-%TT%0003501" Cell="1,3" />
+                              </when>
+                              <when test="2">
+                                <ParameterSeparator Id="%AID%_PS-nnn" Text=" Kanal %SyL%" Cell="1,5" />
+                                <ParameterRefRef RefId="%AID%_P-%TT%00035_R-%TT%0003501" Cell="1,6" />
+                              </when>
+                              <when test="3">
+                                <ParameterSeparator Id="%AID%_PS-nnn" Text=" Kanal %SyL%" Cell="1,8" />
+                                <ParameterRefRef RefId="%AID%_P-%TT%00035_R-%TT%0003501" Cell="1,9" />
+                              </when>
+                              <when test="4">
+                                <ParameterSeparator Id="%AID%_PS-nnn" Text=" Kanal %SyL%" Cell="1,11" />
+                                <ParameterRefRef RefId="%AID%_P-%TT%00035_R-%TT%0003501" Cell="1,12" />
+                              </when>
+                            </choose>
+                          </when>
+                        </choose>
+                      </when>
+                    </choose>
+                  </when>
+                </choose>
+              </ParameterBlock>
+              <ParameterBlock Id="%AID%_PB-nnn" Name="InterlockCellPart2">
+                <choose ParamRefId="%AID%_UP-%TT%00001_R-%TT%0000101">
+                  <when test="&gt;=%SyN%">
+                    <choose ParamRefId="%AID%_P-%TT%%CC%051_R-%TT%%CC%05101">
+                      <when test="%SyN%">
+                        <choose ParamRefId="%AID%_P-%TT%%SyCC%051_R-%TT%%SyCC%05101"> <!-- Ch%SyN%Number: column in this row -->
+                          <when test="5">
+                            <ParameterSeparator Id="%AID%_PS-nnn" Text=" Kanal %SyL%" Cell="1,2" />
+                            <ParameterRefRef RefId="%AID%_P-%TT%00035_R-%TT%0003501" Cell="1,3" />
+                          </when>
+                          <when test="6">
+                            <ParameterSeparator Id="%AID%_PS-nnn" Text=" Kanal %SyL%" Cell="1,5" />
+                            <ParameterRefRef RefId="%AID%_P-%TT%00035_R-%TT%0003501" Cell="1,6" />
+                          </when>
+                          <when test="7">
+                            <ParameterSeparator Id="%AID%_PS-nnn" Text=" Kanal %SyL%" Cell="1,8" />
+                            <ParameterRefRef RefId="%AID%_P-%TT%00035_R-%TT%0003501" Cell="1,9" />
+                          </when>
+                          <when test="8">
+                            <ParameterSeparator Id="%AID%_PS-nnn" Text=" Kanal %SyL%" Cell="1,11" />
+                            <ParameterRefRef RefId="%AID%_P-%TT%00035_R-%TT%0003501" Cell="1,12" />
+                          </when>
+                        </choose>
+                      </when>
+                      <when test="!=%SyN%">
+                        <choose ParamRefId="%AID%_P-%TT%%CC%078_R-%TT%%CC%07801">
+                          <when test="%SyN%">
+                            <choose ParamRefId="%AID%_P-%TT%%SyCC%051_R-%TT%%SyCC%05101"> <!-- Ch%SyN%Number: column in this row -->
+                              <when test="5">
+                                <ParameterSeparator Id="%AID%_PS-nnn" Text=" Kanal %SyL%" Cell="1,2" />
+                                <ParameterRefRef RefId="%AID%_P-%TT%%CC%3%SyCC%_R-%TT%%CC%3%SyCC%01" Cell="1,3" />
+                              </when>
+                              <when test="6">
+                                <ParameterSeparator Id="%AID%_PS-nnn" Text=" Kanal %SyL%" Cell="1,5" />
+                                <ParameterRefRef RefId="%AID%_P-%TT%%CC%3%SyCC%_R-%TT%%CC%3%SyCC%01" Cell="1,6" />
+                              </when>
+                              <when test="7">
+                                <ParameterSeparator Id="%AID%_PS-nnn" Text=" Kanal %SyL%" Cell="1,8" />
+                                <ParameterRefRef RefId="%AID%_P-%TT%%CC%3%SyCC%_R-%TT%%CC%3%SyCC%01" Cell="1,9" />
+                              </when>
+                              <when test="8">
+                                <ParameterSeparator Id="%AID%_PS-nnn" Text=" Kanal %SyL%" Cell="1,11" />
+                                <ParameterRefRef RefId="%AID%_P-%TT%%CC%3%SyCC%_R-%TT%%CC%3%SyCC%01" Cell="1,12" />
+                              </when>
+                            </choose>
+                          </when>
+                          <when test="0">
+                            <choose ParamRefId="%AID%_P-%TT%%SyCC%081_R-%TT%%SyCC%08101">
+                              <when test="0">
+                                <choose ParamRefId="%AID%_P-%TT%%SyCC%051_R-%TT%%SyCC%05101"> <!-- Ch%SyN%Number: column in this row -->
+                                  <when test="5">
+                                    <ParameterSeparator Id="%AID%_PS-nnn" Text=" Kanal %SyL%" Cell="1,2" />
+                                    <ParameterRefRef RefId="%AID%_P-%TT%%CC%3%SyCC%_R-%TT%%CC%3%SyCC%01" Cell="1,3" />
+                                  </when>
+                                  <when test="6">
+                                    <ParameterSeparator Id="%AID%_PS-nnn" Text=" Kanal %SyL%" Cell="1,5" />
+                                    <ParameterRefRef RefId="%AID%_P-%TT%%CC%3%SyCC%_R-%TT%%CC%3%SyCC%01" Cell="1,6" />
+                                  </when>
+                                  <when test="7">
+                                    <ParameterSeparator Id="%AID%_PS-nnn" Text=" Kanal %SyL%" Cell="1,8" />
+                                    <ParameterRefRef RefId="%AID%_P-%TT%%CC%3%SyCC%_R-%TT%%CC%3%SyCC%01" Cell="1,9" />
+                                  </when>
+                                  <when test="8">
+                                    <ParameterSeparator Id="%AID%_PS-nnn" Text=" Kanal %SyL%" Cell="1,11" />
+                                    <ParameterRefRef RefId="%AID%_P-%TT%%CC%3%SyCC%_R-%TT%%CC%3%SyCC%01" Cell="1,12" />
+                                  </when>
+                                </choose>
+                              </when>
+                              <when default="true">
+                                <choose ParamRefId="%AID%_P-%TT%%SyCC%051_R-%TT%%SyCC%05101"> <!-- Ch%SyN%Number: column in this row -->
+                                  <when test="5">
+                                    <ParameterSeparator Id="%AID%_PS-nnn" Text=" Kanal %SyL%" Cell="1,2" />
+                                    <ParameterRefRef RefId="%AID%_P-%TT%00035_R-%TT%0003501" Cell="1,3" />
+                                  </when>
+                                  <when test="6">
+                                    <ParameterSeparator Id="%AID%_PS-nnn" Text=" Kanal %SyL%" Cell="1,5" />
+                                    <ParameterRefRef RefId="%AID%_P-%TT%00035_R-%TT%0003501" Cell="1,6" />
+                                  </when>
+                                  <when test="7">
+                                    <ParameterSeparator Id="%AID%_PS-nnn" Text=" Kanal %SyL%" Cell="1,8" />
+                                    <ParameterRefRef RefId="%AID%_P-%TT%00035_R-%TT%0003501" Cell="1,9" />
+                                  </when>
+                                  <when test="8">
+                                    <ParameterSeparator Id="%AID%_PS-nnn" Text=" Kanal %SyL%" Cell="1,11" />
+                                    <ParameterRefRef RefId="%AID%_P-%TT%00035_R-%TT%0003501" Cell="1,12" />
+                                  </when>
+                                </choose>
+                              </when>
+                            </choose>
+                          </when>
+                          <when default="true">
+                            <choose ParamRefId="%AID%_P-%TT%%SyCC%051_R-%TT%%SyCC%05101"> <!-- Ch%SyN%Number: column in this row -->
+                              <when test="5">
+                                <ParameterSeparator Id="%AID%_PS-nnn" Text=" Kanal %SyL%" Cell="1,2" />
+                                <ParameterRefRef RefId="%AID%_P-%TT%00035_R-%TT%0003501" Cell="1,3" />
+                              </when>
+                              <when test="6">
+                                <ParameterSeparator Id="%AID%_PS-nnn" Text=" Kanal %SyL%" Cell="1,5" />
+                                <ParameterRefRef RefId="%AID%_P-%TT%00035_R-%TT%0003501" Cell="1,6" />
+                              </when>
+                              <when test="7">
+                                <ParameterSeparator Id="%AID%_PS-nnn" Text=" Kanal %SyL%" Cell="1,8" />
+                                <ParameterRefRef RefId="%AID%_P-%TT%00035_R-%TT%0003501" Cell="1,9" />
+                              </when>
+                              <when test="8">
+                                <ParameterSeparator Id="%AID%_PS-nnn" Text=" Kanal %SyL%" Cell="1,11" />
+                                <ParameterRefRef RefId="%AID%_P-%TT%00035_R-%TT%0003501" Cell="1,12" />
+                              </when>
+                            </choose>
+                          </when>
+                        </choose>
+                      </when>
+                    </choose>
+                  </when>
+                </choose>
+              </ParameterBlock>
+              <ParameterBlock Id="%AID%_PB-nnn" Name="InterlockCellPart3">
+                <choose ParamRefId="%AID%_UP-%TT%00001_R-%TT%0000101">
+                  <when test="&gt;=%SyN%">
+                    <choose ParamRefId="%AID%_P-%TT%%CC%051_R-%TT%%CC%05101">
+                      <when test="%SyN%">
+                        <choose ParamRefId="%AID%_P-%TT%%SyCC%051_R-%TT%%SyCC%05101"> <!-- Ch%SyN%Number: column in this row -->
+                          <when test="9">
+                            <ParameterSeparator Id="%AID%_PS-nnn" Text=" Kanal %SyL%" Cell="1,2" />
+                            <ParameterRefRef RefId="%AID%_P-%TT%00035_R-%TT%0003501" Cell="1,3" />
+                          </when>
+                          <when test="10">
+                            <ParameterSeparator Id="%AID%_PS-nnn" Text=" Kanal %SyL%" Cell="1,5" />
+                            <ParameterRefRef RefId="%AID%_P-%TT%00035_R-%TT%0003501" Cell="1,6" />
+                          </when>
+                          <when test="11">
+                            <ParameterSeparator Id="%AID%_PS-nnn" Text=" Kanal %SyL%" Cell="1,8" />
+                            <ParameterRefRef RefId="%AID%_P-%TT%00035_R-%TT%0003501" Cell="1,9" />
+                          </when>
+                          <when test="12">
+                            <ParameterSeparator Id="%AID%_PS-nnn" Text=" Kanal %SyL%" Cell="1,11" />
+                            <ParameterRefRef RefId="%AID%_P-%TT%00035_R-%TT%0003501" Cell="1,12" />
+                          </when>
+                        </choose>
+                      </when>
+                      <when test="!=%SyN%">
+                        <choose ParamRefId="%AID%_P-%TT%%CC%078_R-%TT%%CC%07801">
+                          <when test="%SyN%">
+                            <choose ParamRefId="%AID%_P-%TT%%SyCC%051_R-%TT%%SyCC%05101"> <!-- Ch%SyN%Number: column in this row -->
+                              <when test="9">
+                                <ParameterSeparator Id="%AID%_PS-nnn" Text=" Kanal %SyL%" Cell="1,2" />
+                                <ParameterRefRef RefId="%AID%_P-%TT%%CC%3%SyCC%_R-%TT%%CC%3%SyCC%01" Cell="1,3" />
+                              </when>
+                              <when test="10">
+                                <ParameterSeparator Id="%AID%_PS-nnn" Text=" Kanal %SyL%" Cell="1,5" />
+                                <ParameterRefRef RefId="%AID%_P-%TT%%CC%3%SyCC%_R-%TT%%CC%3%SyCC%01" Cell="1,6" />
+                              </when>
+                              <when test="11">
+                                <ParameterSeparator Id="%AID%_PS-nnn" Text=" Kanal %SyL%" Cell="1,8" />
+                                <ParameterRefRef RefId="%AID%_P-%TT%%CC%3%SyCC%_R-%TT%%CC%3%SyCC%01" Cell="1,9" />
+                              </when>
+                              <when test="12">
+                                <ParameterSeparator Id="%AID%_PS-nnn" Text=" Kanal %SyL%" Cell="1,11" />
+                                <ParameterRefRef RefId="%AID%_P-%TT%%CC%3%SyCC%_R-%TT%%CC%3%SyCC%01" Cell="1,12" />
+                              </when>
+                            </choose>
+                          </when>
+                          <when test="0">
+                            <choose ParamRefId="%AID%_P-%TT%%SyCC%081_R-%TT%%SyCC%08101">
+                              <when test="0">
+                                <choose ParamRefId="%AID%_P-%TT%%SyCC%051_R-%TT%%SyCC%05101"> <!-- Ch%SyN%Number: column in this row -->
+                                  <when test="9">
+                                    <ParameterSeparator Id="%AID%_PS-nnn" Text=" Kanal %SyL%" Cell="1,2" />
+                                    <ParameterRefRef RefId="%AID%_P-%TT%%CC%3%SyCC%_R-%TT%%CC%3%SyCC%01" Cell="1,3" />
+                                  </when>
+                                  <when test="10">
+                                    <ParameterSeparator Id="%AID%_PS-nnn" Text=" Kanal %SyL%" Cell="1,5" />
+                                    <ParameterRefRef RefId="%AID%_P-%TT%%CC%3%SyCC%_R-%TT%%CC%3%SyCC%01" Cell="1,6" />
+                                  </when>
+                                  <when test="11">
+                                    <ParameterSeparator Id="%AID%_PS-nnn" Text=" Kanal %SyL%" Cell="1,8" />
+                                    <ParameterRefRef RefId="%AID%_P-%TT%%CC%3%SyCC%_R-%TT%%CC%3%SyCC%01" Cell="1,9" />
+                                  </when>
+                                  <when test="12">
+                                    <ParameterSeparator Id="%AID%_PS-nnn" Text=" Kanal %SyL%" Cell="1,11" />
+                                    <ParameterRefRef RefId="%AID%_P-%TT%%CC%3%SyCC%_R-%TT%%CC%3%SyCC%01" Cell="1,12" />
+                                  </when>
+                                </choose>
+                              </when>
+                              <when default="true">
+                                <choose ParamRefId="%AID%_P-%TT%%SyCC%051_R-%TT%%SyCC%05101"> <!-- Ch%SyN%Number: column in this row -->
+                                  <when test="9">
+                                    <ParameterSeparator Id="%AID%_PS-nnn" Text=" Kanal %SyL%" Cell="1,2" />
+                                    <ParameterRefRef RefId="%AID%_P-%TT%00035_R-%TT%0003501" Cell="1,3" />
+                                  </when>
+                                  <when test="10">
+                                    <ParameterSeparator Id="%AID%_PS-nnn" Text=" Kanal %SyL%" Cell="1,5" />
+                                    <ParameterRefRef RefId="%AID%_P-%TT%00035_R-%TT%0003501" Cell="1,6" />
+                                  </when>
+                                  <when test="11">
+                                    <ParameterSeparator Id="%AID%_PS-nnn" Text=" Kanal %SyL%" Cell="1,8" />
+                                    <ParameterRefRef RefId="%AID%_P-%TT%00035_R-%TT%0003501" Cell="1,9" />
+                                  </when>
+                                  <when test="12">
+                                    <ParameterSeparator Id="%AID%_PS-nnn" Text=" Kanal %SyL%" Cell="1,11" />
+                                    <ParameterRefRef RefId="%AID%_P-%TT%00035_R-%TT%0003501" Cell="1,12" />
+                                  </when>
+                                </choose>
+                              </when>
+                            </choose>
+                          </when>
+                          <when default="true">
+                            <choose ParamRefId="%AID%_P-%TT%%SyCC%051_R-%TT%%SyCC%05101"> <!-- Ch%SyN%Number: column in this row -->
+                              <when test="9">
+                                <ParameterSeparator Id="%AID%_PS-nnn" Text=" Kanal %SyL%" Cell="1,2" />
+                                <ParameterRefRef RefId="%AID%_P-%TT%00035_R-%TT%0003501" Cell="1,3" />
+                              </when>
+                              <when test="10">
+                                <ParameterSeparator Id="%AID%_PS-nnn" Text=" Kanal %SyL%" Cell="1,5" />
+                                <ParameterRefRef RefId="%AID%_P-%TT%00035_R-%TT%0003501" Cell="1,6" />
+                              </when>
+                              <when test="11">
+                                <ParameterSeparator Id="%AID%_PS-nnn" Text=" Kanal %SyL%" Cell="1,8" />
+                                <ParameterRefRef RefId="%AID%_P-%TT%00035_R-%TT%0003501" Cell="1,9" />
+                              </when>
+                              <when test="12">
+                                <ParameterSeparator Id="%AID%_PS-nnn" Text=" Kanal %SyL%" Cell="1,11" />
+                                <ParameterRefRef RefId="%AID%_P-%TT%00035_R-%TT%0003501" Cell="1,12" />
+                              </when>
+                            </choose>
+                          </when>
+                        </choose>
+                      </when>
+                    </choose>
+                  </when>
+                </choose>
+              </ParameterBlock>
+              <ParameterBlock Id="%AID%_PB-nnn" Name="InterlockCellPart4">
+                <choose ParamRefId="%AID%_UP-%TT%00001_R-%TT%0000101">
+                  <when test="&gt;=%SyN%">
+                    <choose ParamRefId="%AID%_P-%TT%%CC%051_R-%TT%%CC%05101">
+                      <when test="%SyN%">
+                        <choose ParamRefId="%AID%_P-%TT%%SyCC%051_R-%TT%%SyCC%05101"> <!-- Ch%SyN%Number: column in this row -->
+                          <when test="13">
+                            <ParameterSeparator Id="%AID%_PS-nnn" Text=" Kanal %SyL%" Cell="1,2" />
+                            <ParameterRefRef RefId="%AID%_P-%TT%00035_R-%TT%0003501" Cell="1,3" />
+                          </when>
+                          <when test="14">
+                            <ParameterSeparator Id="%AID%_PS-nnn" Text=" Kanal %SyL%" Cell="1,5" />
+                            <ParameterRefRef RefId="%AID%_P-%TT%00035_R-%TT%0003501" Cell="1,6" />
+                          </when>
+                          <when test="15">
+                            <ParameterSeparator Id="%AID%_PS-nnn" Text=" Kanal %SyL%" Cell="1,8" />
+                            <ParameterRefRef RefId="%AID%_P-%TT%00035_R-%TT%0003501" Cell="1,9" />
+                          </when>
+                          <when test="16">
+                            <ParameterSeparator Id="%AID%_PS-nnn" Text=" Kanal %SyL%" Cell="1,11" />
+                            <ParameterRefRef RefId="%AID%_P-%TT%00035_R-%TT%0003501" Cell="1,12" />
+                          </when>
+                        </choose>
+                      </when>
+                      <when test="!=%SyN%">
+                        <choose ParamRefId="%AID%_P-%TT%%CC%078_R-%TT%%CC%07801">
+                          <when test="%SyN%">
+                            <choose ParamRefId="%AID%_P-%TT%%SyCC%051_R-%TT%%SyCC%05101"> <!-- Ch%SyN%Number: column in this row -->
+                              <when test="13">
+                                <ParameterSeparator Id="%AID%_PS-nnn" Text=" Kanal %SyL%" Cell="1,2" />
+                                <ParameterRefRef RefId="%AID%_P-%TT%%CC%3%SyCC%_R-%TT%%CC%3%SyCC%01" Cell="1,3" />
+                              </when>
+                              <when test="14">
+                                <ParameterSeparator Id="%AID%_PS-nnn" Text=" Kanal %SyL%" Cell="1,5" />
+                                <ParameterRefRef RefId="%AID%_P-%TT%%CC%3%SyCC%_R-%TT%%CC%3%SyCC%01" Cell="1,6" />
+                              </when>
+                              <when test="15">
+                                <ParameterSeparator Id="%AID%_PS-nnn" Text=" Kanal %SyL%" Cell="1,8" />
+                                <ParameterRefRef RefId="%AID%_P-%TT%%CC%3%SyCC%_R-%TT%%CC%3%SyCC%01" Cell="1,9" />
+                              </when>
+                              <when test="16">
+                                <ParameterSeparator Id="%AID%_PS-nnn" Text=" Kanal %SyL%" Cell="1,11" />
+                                <ParameterRefRef RefId="%AID%_P-%TT%%CC%3%SyCC%_R-%TT%%CC%3%SyCC%01" Cell="1,12" />
+                              </when>
+                            </choose>
+                          </when>
+                          <when test="0">
+                            <choose ParamRefId="%AID%_P-%TT%%SyCC%081_R-%TT%%SyCC%08101">
+                              <when test="0">
+                                <choose ParamRefId="%AID%_P-%TT%%SyCC%051_R-%TT%%SyCC%05101"> <!-- Ch%SyN%Number: column in this row -->
+                                  <when test="13">
+                                    <ParameterSeparator Id="%AID%_PS-nnn" Text=" Kanal %SyL%" Cell="1,2" />
+                                    <ParameterRefRef RefId="%AID%_P-%TT%%CC%3%SyCC%_R-%TT%%CC%3%SyCC%01" Cell="1,3" />
+                                  </when>
+                                  <when test="14">
+                                    <ParameterSeparator Id="%AID%_PS-nnn" Text=" Kanal %SyL%" Cell="1,5" />
+                                    <ParameterRefRef RefId="%AID%_P-%TT%%CC%3%SyCC%_R-%TT%%CC%3%SyCC%01" Cell="1,6" />
+                                  </when>
+                                  <when test="15">
+                                    <ParameterSeparator Id="%AID%_PS-nnn" Text=" Kanal %SyL%" Cell="1,8" />
+                                    <ParameterRefRef RefId="%AID%_P-%TT%%CC%3%SyCC%_R-%TT%%CC%3%SyCC%01" Cell="1,9" />
+                                  </when>
+                                  <when test="16">
+                                    <ParameterSeparator Id="%AID%_PS-nnn" Text=" Kanal %SyL%" Cell="1,11" />
+                                    <ParameterRefRef RefId="%AID%_P-%TT%%CC%3%SyCC%_R-%TT%%CC%3%SyCC%01" Cell="1,12" />
+                                  </when>
+                                </choose>
+                              </when>
+                              <when default="true">
+                                <choose ParamRefId="%AID%_P-%TT%%SyCC%051_R-%TT%%SyCC%05101"> <!-- Ch%SyN%Number: column in this row -->
+                                  <when test="13">
+                                    <ParameterSeparator Id="%AID%_PS-nnn" Text=" Kanal %SyL%" Cell="1,2" />
+                                    <ParameterRefRef RefId="%AID%_P-%TT%00035_R-%TT%0003501" Cell="1,3" />
+                                  </when>
+                                  <when test="14">
+                                    <ParameterSeparator Id="%AID%_PS-nnn" Text=" Kanal %SyL%" Cell="1,5" />
+                                    <ParameterRefRef RefId="%AID%_P-%TT%00035_R-%TT%0003501" Cell="1,6" />
+                                  </when>
+                                  <when test="15">
+                                    <ParameterSeparator Id="%AID%_PS-nnn" Text=" Kanal %SyL%" Cell="1,8" />
+                                    <ParameterRefRef RefId="%AID%_P-%TT%00035_R-%TT%0003501" Cell="1,9" />
+                                  </when>
+                                  <when test="16">
+                                    <ParameterSeparator Id="%AID%_PS-nnn" Text=" Kanal %SyL%" Cell="1,11" />
+                                    <ParameterRefRef RefId="%AID%_P-%TT%00035_R-%TT%0003501" Cell="1,12" />
+                                  </when>
+                                </choose>
+                              </when>
+                            </choose>
+                          </when>
+                          <when default="true">
+                            <choose ParamRefId="%AID%_P-%TT%%SyCC%051_R-%TT%%SyCC%05101"> <!-- Ch%SyN%Number: column in this row -->
+                              <when test="13">
+                                <ParameterSeparator Id="%AID%_PS-nnn" Text=" Kanal %SyL%" Cell="1,2" />
+                                <ParameterRefRef RefId="%AID%_P-%TT%00035_R-%TT%0003501" Cell="1,3" />
+                              </when>
+                              <when test="14">
+                                <ParameterSeparator Id="%AID%_PS-nnn" Text=" Kanal %SyL%" Cell="1,5" />
+                                <ParameterRefRef RefId="%AID%_P-%TT%00035_R-%TT%0003501" Cell="1,6" />
+                              </when>
+                              <when test="15">
+                                <ParameterSeparator Id="%AID%_PS-nnn" Text=" Kanal %SyL%" Cell="1,8" />
+                                <ParameterRefRef RefId="%AID%_P-%TT%00035_R-%TT%0003501" Cell="1,9" />
+                              </when>
+                              <when test="16">
+                                <ParameterSeparator Id="%AID%_PS-nnn" Text=" Kanal %SyL%" Cell="1,11" />
+                                <ParameterRefRef RefId="%AID%_P-%TT%00035_R-%TT%0003501" Cell="1,12" />
+                              </when>
+                            </choose>
+                          </when>
+                        </choose>
+                      </when>
+                    </choose>
+                  </when>
+                </choose>
+              </ParameterBlock>
               <!-- follower: "Synchron mit" shows the checkbox of its main channel %SyN% (Ch%SyN%SyncWith%C%, same ParameterRef:
                    a second ParameterRef has its own value in the ETS), unchecking it here is the same as unchecking it in channel
                    %SyN%. Its text is "Kanal <follower>", so it is placed in a grid (no parameter text) with the name of channel %SyN% -->
@@ -530,6 +1005,36 @@
                           <ParameterSeparator Id="%AID%_PS-nnn" Text=" Synchron mit Kanal %SyL%" Cell="1,2" />
                           <ParameterRefRef RefId="%AID%_P-%TT%%SyCC%2%CC%_R-%TT%%SyCC%2%CC%01" Cell="1,3" />
                         </ParameterBlock>
+                      </when>
+                    </choose>
+                  </when>
+                </choose>
+              </ParameterBlock>
+              <!-- interlocked channel: shows the checkbox of channel %SyN% that has checked this channel (same ParameterRef, see
+                   SyncOwnerPart), unchecking it here is the same as unchecking it in channel %SyN% -->
+              <ParameterBlock Id="%AID%_PB-nnn" Name="InterlockOwnerPart">
+                <choose ParamRefId="%AID%_P-%TT%%CC%079_R-%TT%%CC%07901">
+                  <when test="%SyN%">
+                    <choose ParamRefId="%AID%_UP-%TT%00001_R-%TT%0000101">
+                      <when test="&gt;=%SyN%">
+                        <ParameterBlock Id="%AID%_PB-nnn" Name="InterlockOwner%SyN%" Inline="true" Layout="Grid" HelpContext="SWA-Verriegelung">
+                          <Rows>
+                            <Row Id="%AID%_PB-nnn_R-1" Name="Row1" />
+                          </Rows>
+                          <Columns>
+                            <Column Id="%AID%_PB-nnn_C-1" Name="Col1" Width="1%" />
+                            <Column Id="%AID%_PB-nnn_C-2" Name="Col2" Width="44%" />
+                            <Column Id="%AID%_PB-nnn_C-3" Name="Col3" Width="35%" />
+                          </Columns>
+                          <ParameterSeparator Id="%AID%_PS-nnn" Text=" Verriegelt mit Kanal %SyL%" Cell="1,2" />
+                          <ParameterRefRef RefId="%AID%_P-%TT%%SyCC%3%CC%_R-%TT%%SyCC%3%CC%01" Cell="1,3" />
+                        </ParameterBlock>
+                        <!-- pause of the pair, stored in channel %SyN% (same ParameterRef as there), only for a valid pair -->
+                        <choose ParamRefId="%AID%_UP-%TT%%SyCC%076_R-%TT%%SyCC%07601">
+                          <when test="!=0">
+                            <ParameterRefRef RefId="%AID%_UP-%TT%%SyCC%077_R-%TT%%SyCC%07701" IndentLevel="1" HelpContext="SWA-Umschaltpause" />
+                          </when>
+                        </choose>
                       </when>
                     </choose>
                   </when>

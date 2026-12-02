@@ -41,6 +41,11 @@ class SwitchActuatorModule : public OpenKNX::Module
     SwitchActuatorChannel *getChannel(uint8_t channelIndex);
     uint8_t visibleChannelCount();
 
+    // interlock ("Verriegelung"): index of the channel interlocked with this channel, -1 if none or not valid
+    int8_t interlockPartner(uint8_t channelIndex);
+    // interlock: pause between switching off one channel and switching on the other one (setting of the owner channel)
+    uint16_t interlockPauseMS(uint8_t channelIndex);
+
     void writeFlash() override;
     void readFlash(const uint8_t* data, const uint16_t size) override;
     uint16_t flashSize() override;
@@ -59,6 +64,11 @@ class SwitchActuatorModule : public OpenKNX::Module
     void testSwitchRelay(uint8_t channelIndex, bool active);
 
     SwitchActuatorChannel *channel[OPENKNX_SWA_CHANNEL_COUNT];
+
+    // interlock: partner of each channel (-1 = none) and the channel that owns the pair (stores the pause)
+    int8_t _interlockPartner[OPENKNX_SWA_CHANNEL_COUNT];
+    int8_t _interlockOwner[OPENKNX_SWA_CHANNEL_COUNT];
+    void setupInterlock(bool configured);
 };
 
 extern SwitchActuatorModule openknxSwitchActuatorModule;

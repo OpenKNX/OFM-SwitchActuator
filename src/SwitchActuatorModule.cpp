@@ -50,6 +50,9 @@ void SwitchActuatorModule::setup(bool configured)
         openknx.gpio.pinMode(RELAY_SWITCH_PINS[i], INPUT);
 #endif
 
+    // before the channels: their setup needs the interlock (synchronous switching with an interlocked channel is not valid)
+    setupInterlock(configured);
+
     // always setup all channels to ensure defined relay state
     for (uint8_t i = 0; i < OPENKNX_SWA_CHANNEL_COUNT; i++)
     {
@@ -62,6 +65,67 @@ void SwitchActuatorModule::loop()
 {
     for (uint8_t i = 0; i < MIN(ParamSWA_VisibleChannels, OPENKNX_SWA_CHANNEL_COUNT); i++)
         channel[i]->loop();
+}
+
+// parameter byte of any channel
+static uint8_t swaChannelParamByte(uint8_t channelIndex, uint16_t offset)
+{
+    return knx.paramByte(offset + SWA_ParamBlockOffset + channelIndex * SWA_ParamBlockSize);
+}
+
+// interlock: the channel with the checked box (owner) stores the interlocked channel (Ch%C%InterlockTarget, 1 based).
+// Valid if both channels are visible and active, neither is synchronous and each channel is part of one pair only
+// (the ETS calculation SWA_Relation ensures this, it is checked again here)
+void SwitchActuatorModule::setupInterlock(bool configured)
+{
+    for (uint8_t i = 0; i < OPENKNX_SWA_CHANNEL_COUNT; i++)
+    {
+        _interlockPartner[i] = -1;
+        _interlockOwner[i] = -1;
+    }
+
+    if (!configured)
+        return;
+
+    const uint8_t channels = visibleChannelCount();
+    auto active = [](uint8_t i) {
+        return ((swaChannelParamByte(i, SWA_ChActive) & SWA_ChActiveMask) >> SWA_ChActiveShift) == 1 &&
+               swaChannelParamByte(i, SWA_ChSyncTarget) == 0;
+    };
+    for (uint8_t owner = 0; owner < channels; owner++)
+    {
+        const uint8_t target = swaChannelParamByte(owner, SWA_ChInterlockTarget);
+        if (target == 0)
+            continue;
+
+        const uint8_t partner = target - 1;
+        if (partner == owner || partner >= channels || !active(owner) || !active(partner) ||
+            swaChannelParamByte(partner, SWA_ChInterlockTarget) != 0 ||
+            _interlockPartner[owner] >= 0 || _interlockPartner[partner] >= 0)
+        {
+            logDebugP("Interlock %c with %c not valid", 'A' + owner, 'A' + partner);
+            continue;
+        }
+
+        _interlockPartner[owner] = partner;
+        _interlockPartner[partner] = owner;
+        _interlockOwner[owner] = owner;
+        _interlockOwner[partner] = owner;
+        logDebugP("Interlock %c with %c", 'A' + owner, 'A' + partner);
+    }
+}
+
+int8_t SwitchActuatorModule::interlockPartner(uint8_t channelIndex)
+{
+    return channelIndex < OPENKNX_SWA_CHANNEL_COUNT ? _interlockPartner[channelIndex] : -1;
+}
+
+uint16_t SwitchActuatorModule::interlockPauseMS(uint8_t channelIndex)
+{
+    if (channelIndex >= OPENKNX_SWA_CHANNEL_COUNT || _interlockOwner[channelIndex] < 0)
+        return 0;
+
+    return knx.paramWord(SWA_ChInterlockPause + SWA_ParamBlockOffset + _interlockOwner[channelIndex] * SWA_ParamBlockSize);
 }
 
 void SwitchActuatorModule::doSwitchChannel(uint8_t channelIndex, bool active, bool syncSwitch)

@@ -34,8 +34,16 @@
               <Parameter Id="%AID%_P-%TT%%CC%075" Name="Ch%C%SyncFirstChoice" ParameterType="%AID%_PT-SWASyncTarget" Text="Erster wählbarer Kanal" Value="0" Access="None" />
               <!-- synchronous switching: number of the checked checkbox (also if the selection is not valid), 0 = none, calculated, no memory -->
               <Parameter Id="%AID%_P-%TT%%CC%074" Name="Ch%C%SyncOwner" ParameterType="%AID%_PT-SWASyncTarget" Text="Synchron mit Kanal (angehakt)" Value="0" Access="None" />
+              <!-- interlock ("Verriegelung"), calculated by SWA_Relation, no memory:
+                   number of the checked interlock checkbox (also if not valid), 0 = none -->
+              <Parameter Id="%AID%_P-%TT%%CC%078" Name="Ch%C%InterlockChecked" ParameterType="%AID%_PT-SWASyncTarget" Text="Verriegelung gewählter Kanal" Value="0" Access="None" />
+              <!-- interlock: channel whose interlock checkbox for this channel is checked (also if not valid), 0 = none -->
+              <Parameter Id="%AID%_P-%TT%%CC%079" Name="Ch%C%InterlockOwner" ParameterType="%AID%_PT-SWASyncTarget" Text="Verriegelt durch Kanal" Value="0" Access="None" />
+              <!-- interlock: first channel that can be selected (other, active, not synchronous, not interlocked), 0 = none -->
+              <Parameter Id="%AID%_P-%TT%%CC%080" Name="Ch%C%InterlockFirstChoice" ParameterType="%AID%_PT-SWASyncTarget" Text="Verriegelung erster wählbarer Kanal" Value="0" Access="None" />
               <!-- coupling of this channel, calculated by SWA_Relation, no memory: 0 free, 1 main channel of a synchronous group (checked
-                   by another channel), 2 synchronous channel (box checked), 5 not visible or not active -->
+                   by another channel), 2 synchronous channel (box checked), 3 interlock box checked, 4 interlocked by another channel,
+                   5 not visible or not active. Synchronous switching and interlock exclude each other -->
               <!-- copy of Ch%C%Active, written by SWA_RelationReset, input of SWA_Relation (a parameter can be in one calculation
                    only, so SWA_Relation reads the copy), no memory -->
               <Parameter Id="%AID%_P-%TT%%CC%082" Name="Ch%C%ActiveCopy" ParameterType="%AID%_PT-SWASyncTarget" Text="Kanalaktivität (Kopie)" Value="0" Access="None" />
@@ -89,6 +97,13 @@
                 <Memory CodeSegment="%AID%_RS-04-00000" Offset="17" BitOffset="0" />
                 <Parameter Id="%AID%_UP-%TT%%CC%072" Name="Ch%C%SyncTarget" ParameterType="%AID%_PT-SWASyncTarget" Offset="0" BitOffset="0" Text="Synchron zu Kanal" Value="0" Access="None" />
               </Union>
+              <!-- interlock ("Verriegelung"): only on the channel with the checked box (owner), the other channel reads it from there -->
+              <Union SizeInBit="24">
+                <Memory CodeSegment="%AID%_RS-04-00000" Offset="18" BitOffset="0" />
+                <!-- valid interlocked channel (1 based), 0 = none, calculated by SWA_Relation -->
+                <Parameter Id="%AID%_UP-%TT%%CC%076" Name="Ch%C%InterlockTarget" ParameterType="%AID%_PT-SWASyncTarget" Offset="0" BitOffset="0" Text="Verriegelt mit Kanal" Value="0" Access="None" />
+                <Parameter Id="%AID%_UP-%TT%%CC%077" Name="Ch%C%InterlockPause" ParameterType="%AID%_PT-SWAInterlockPause" Offset="1" BitOffset="0" Text="Umschaltpause" Value="500" SuffixText="ms" />
+              </Union>
               <!-- coupling ("Kanalkopplung"): kind of coupling chosen in this channel, ETS only (SWA_RelationReset unchecks the boxes
                    of the other kind), and the coupling of the channel for the overview on the page "Kanalauswahl" (SWA_Relation) -->
               <Parameter Id="%AID%_P-%TT%%CC%083" Name="Ch%C%CouplingType" ParameterType="%AID%_PT-SWACouplingType" Text="Art der Kopplung" Value="0" />
@@ -129,6 +144,11 @@
               <ParameterRef Id="%AID%_P-%TT%%CC%073_R-%TT%%CC%07301" RefId="%AID%_P-%TT%%CC%073" />
               <ParameterRef Id="%AID%_P-%TT%%CC%074_R-%TT%%CC%07401" RefId="%AID%_P-%TT%%CC%074" />
               <ParameterRef Id="%AID%_P-%TT%%CC%075_R-%TT%%CC%07501" RefId="%AID%_P-%TT%%CC%075" />
+              <ParameterRef Id="%AID%_UP-%TT%%CC%076_R-%TT%%CC%07601" RefId="%AID%_UP-%TT%%CC%076" />
+              <ParameterRef Id="%AID%_UP-%TT%%CC%077_R-%TT%%CC%07701" RefId="%AID%_UP-%TT%%CC%077" />
+              <ParameterRef Id="%AID%_P-%TT%%CC%078_R-%TT%%CC%07801" RefId="%AID%_P-%TT%%CC%078" />
+              <ParameterRef Id="%AID%_P-%TT%%CC%079_R-%TT%%CC%07901" RefId="%AID%_P-%TT%%CC%079" />
+              <ParameterRef Id="%AID%_P-%TT%%CC%080_R-%TT%%CC%08001" RefId="%AID%_P-%TT%%CC%080" />
               <ParameterRef Id="%AID%_P-%TT%%CC%081_R-%TT%%CC%08101" RefId="%AID%_P-%TT%%CC%081" />
               <ParameterRef Id="%AID%_P-%TT%%CC%082_R-%TT%%CC%08201" RefId="%AID%_P-%TT%%CC%082" />
               <ParameterRef Id="%AID%_P-%TT%%CC%083_R-%TT%%CC%08301" RefId="%AID%_P-%TT%%CC%083" />
@@ -184,6 +204,10 @@
                 <ParameterRefRef RefId="%AID%_P-%TT%%CC%073_R-%TT%%CC%07301" AliasName="Mask%C%" />
                 <ParameterRefRef RefId="%AID%_P-%TT%%CC%074_R-%TT%%CC%07401" AliasName="SyncOwner%C%" />
                 <ParameterRefRef RefId="%AID%_P-%TT%%CC%075_R-%TT%%CC%07501" AliasName="First%C%" />
+                <ParameterRefRef RefId="%AID%_UP-%TT%%CC%076_R-%TT%%CC%07601" AliasName="InterlockTarget%C%" />
+                <ParameterRefRef RefId="%AID%_P-%TT%%CC%078_R-%TT%%CC%07801" AliasName="InterlockChecked%C%" />
+                <ParameterRefRef RefId="%AID%_P-%TT%%CC%079_R-%TT%%CC%07901" AliasName="InterlockOwner%C%" />
+                <ParameterRefRef RefId="%AID%_P-%TT%%CC%080_R-%TT%%CC%08001" AliasName="InterlockFirst%C%" />
                 <ParameterRefRef RefId="%AID%_P-%TT%%CC%081_R-%TT%%CC%08101" AliasName="State%C%" />
                 <ParameterRefRef RefId="%AID%_P-%TT%%CC%084_R-%TT%%CC%08401" AliasName="Info%C%" />
               </ParameterBlock>
@@ -232,6 +256,10 @@
                     <ParameterRefRef RefId="%AID%_P-%TT%%CC%073_R-%TT%%CC%07301" />  <!-- SyncFollowers (mask) -->
                     <ParameterRefRef RefId="%AID%_P-%TT%%CC%074_R-%TT%%CC%07401" />  <!-- SyncOwner -->
                     <ParameterRefRef RefId="%AID%_P-%TT%%CC%075_R-%TT%%CC%07501" />  <!-- SyncFirstChoice -->
+                    <ParameterRefRef RefId="%AID%_UP-%TT%%CC%076_R-%TT%%CC%07601" /> <!-- InterlockTarget -->
+                    <ParameterRefRef RefId="%AID%_P-%TT%%CC%078_R-%TT%%CC%07801" />  <!-- InterlockChecked -->
+                    <ParameterRefRef RefId="%AID%_P-%TT%%CC%079_R-%TT%%CC%07901" />  <!-- InterlockOwner -->
+                    <ParameterRefRef RefId="%AID%_P-%TT%%CC%080_R-%TT%%CC%08001" />  <!-- InterlockFirstChoice -->
                     <ParameterRefRef RefId="%AID%_P-%TT%%CC%081_R-%TT%%CC%08101" />  <!-- CouplingState -->
                     <ParameterRefRef RefId="%AID%_P-%TT%%CC%082_R-%TT%%CC%08201" />  <!-- ActiveCopy -->
                     <choose ParamRefId="%AID%_UP-%TT%%CC%002_R-%TT%%CC%00201">
@@ -239,14 +267,14 @@
                         <ParameterSeparator Id="%AID%_PS-nnn" Text="Wenn ein Kanal funktionslos geschaltet wird, bleiben alle Parameter und GA-Zuweisungen erhalten, ohne dass der Kanal etwas macht. Dies kann bei einer Fehlersuche sinnvoll sein." />
                       </when>
                       <when test=">0">
-                        <!-- Kanalkopplung: synchronous switching. A free channel or a main channel (CouplingState 0, 1) chooses the kind
-                             of coupling and checks the other channels in a grid; a follower (CouplingState 2) shows the checkbox of the
-                             channel that has checked it.
+                        <!-- Kanalkopplung: synchronous switching or interlock. A free channel, a main channel or the owner of an interlock
+                             (CouplingState 0, 1, 3) chooses the kind of coupling and checks the other channels in a grid; a follower
+                             (CouplingState 2) or an interlocked channel (4) shows the checkbox of the channel that has checked it.
                              The section ends with a horizontal ruler, only a valid follower has no further sections -->
                         <choose ParamRefId="%AID%_UP-%TT%00001_R-%TT%0000101">
                           <when test="&gt;1">
                             <choose ParamRefId="%AID%_P-%TT%%CC%081_R-%TT%%CC%08101">
-                              <when test="0 1">
+                              <when test="0 1 3">
                                 <ParameterSeparator Id="%AID%_PS-nnn" Text="Kanalkopplung" UIHint="Headline" />
                                 <ParameterRefRef RefId="%AID%_P-%TT%%CC%083_R-%TT%%CC%08301" IndentLevel="1" HelpContext="SWA-Kanalkopplung" />
                                 <choose ParamRefId="%AID%_P-%TT%%CC%083_R-%TT%%CC%08301">
@@ -350,6 +378,111 @@
                                       </when>
                                     </choose>
                                   </when>
+                                  <when test="2">
+                                    <!-- grid with 4 channels per row (up to 16 channels): one inline grid per row, shown only if the row has a visible
+                                         channel, so the number of rows follows the number of visible channels -->
+                                    <choose ParamRefId="%AID%_UP-%TT%00001_R-%TT%0000101">
+                                      <when test="&gt;=1">
+                                        <ParameterBlock Id="%AID%_PB-nnn" Name="InterlockGrid1" Inline="true" Layout="Grid" HelpContext="SWA-Verriegelung">
+                                          <Rows>
+                                            <Row Id="%AID%_PB-nnn_R-1" Name="Row1" />
+                                          </Rows>
+                                          <Columns>
+                                            <Column Id="%AID%_PB-nnn_C-1" Name="Col1" Width="1%" />
+                                            <Column Id="%AID%_PB-nnn_C-2" Name="Col2" Width="10%" />
+                                            <Column Id="%AID%_PB-nnn_C-3" Name="Col3" Width="5%" />
+                                            <Column Id="%AID%_PB-nnn_C-4" Name="Col4" Width="13%" />
+                                            <Column Id="%AID%_PB-nnn_C-5" Name="Col5" Width="10%" />
+                                            <Column Id="%AID%_PB-nnn_C-6" Name="Col6" Width="5%" />
+                                            <Column Id="%AID%_PB-nnn_C-7" Name="Col7" Width="13%" />
+                                            <Column Id="%AID%_PB-nnn_C-8" Name="Col8" Width="10%" />
+                                            <Column Id="%AID%_PB-nnn_C-9" Name="Col9" Width="5%" />
+                                            <Column Id="%AID%_PB-nnn_C-10" Name="Col10" Width="13%" />
+                                            <Column Id="%AID%_PB-nnn_C-11" Name="Col11" Width="10%" />
+                                            <Column Id="%AID%_PB-nnn_C-12" Name="Col12" Width="5%" />
+                                          </Columns>
+                                          <op:usePart name="SYNC" xpath="//Dynamic/ChannelIndependentBlock/ParameterBlock[@Name='InterlockCellPart1']/*" />
+                                        </ParameterBlock>
+                                      </when>
+                                    </choose>
+                                    <choose ParamRefId="%AID%_UP-%TT%00001_R-%TT%0000101">
+                                      <when test="&gt;=5">
+                                        <ParameterBlock Id="%AID%_PB-nnn" Name="InterlockGrid2" Inline="true" Layout="Grid" HelpContext="SWA-Verriegelung">
+                                          <Rows>
+                                            <Row Id="%AID%_PB-nnn_R-1" Name="Row1" />
+                                          </Rows>
+                                          <Columns>
+                                            <Column Id="%AID%_PB-nnn_C-1" Name="Col1" Width="1%" />
+                                            <Column Id="%AID%_PB-nnn_C-2" Name="Col2" Width="10%" />
+                                            <Column Id="%AID%_PB-nnn_C-3" Name="Col3" Width="5%" />
+                                            <Column Id="%AID%_PB-nnn_C-4" Name="Col4" Width="13%" />
+                                            <Column Id="%AID%_PB-nnn_C-5" Name="Col5" Width="10%" />
+                                            <Column Id="%AID%_PB-nnn_C-6" Name="Col6" Width="5%" />
+                                            <Column Id="%AID%_PB-nnn_C-7" Name="Col7" Width="13%" />
+                                            <Column Id="%AID%_PB-nnn_C-8" Name="Col8" Width="10%" />
+                                            <Column Id="%AID%_PB-nnn_C-9" Name="Col9" Width="5%" />
+                                            <Column Id="%AID%_PB-nnn_C-10" Name="Col10" Width="13%" />
+                                            <Column Id="%AID%_PB-nnn_C-11" Name="Col11" Width="10%" />
+                                            <Column Id="%AID%_PB-nnn_C-12" Name="Col12" Width="5%" />
+                                          </Columns>
+                                          <op:usePart name="SYNC" xpath="//Dynamic/ChannelIndependentBlock/ParameterBlock[@Name='InterlockCellPart2']/*" />
+                                        </ParameterBlock>
+                                      </when>
+                                    </choose>
+                                    <choose ParamRefId="%AID%_UP-%TT%00001_R-%TT%0000101">
+                                      <when test="&gt;=9">
+                                        <ParameterBlock Id="%AID%_PB-nnn" Name="InterlockGrid3" Inline="true" Layout="Grid" HelpContext="SWA-Verriegelung">
+                                          <Rows>
+                                            <Row Id="%AID%_PB-nnn_R-1" Name="Row1" />
+                                          </Rows>
+                                          <Columns>
+                                            <Column Id="%AID%_PB-nnn_C-1" Name="Col1" Width="1%" />
+                                            <Column Id="%AID%_PB-nnn_C-2" Name="Col2" Width="10%" />
+                                            <Column Id="%AID%_PB-nnn_C-3" Name="Col3" Width="5%" />
+                                            <Column Id="%AID%_PB-nnn_C-4" Name="Col4" Width="13%" />
+                                            <Column Id="%AID%_PB-nnn_C-5" Name="Col5" Width="10%" />
+                                            <Column Id="%AID%_PB-nnn_C-6" Name="Col6" Width="5%" />
+                                            <Column Id="%AID%_PB-nnn_C-7" Name="Col7" Width="13%" />
+                                            <Column Id="%AID%_PB-nnn_C-8" Name="Col8" Width="10%" />
+                                            <Column Id="%AID%_PB-nnn_C-9" Name="Col9" Width="5%" />
+                                            <Column Id="%AID%_PB-nnn_C-10" Name="Col10" Width="13%" />
+                                            <Column Id="%AID%_PB-nnn_C-11" Name="Col11" Width="10%" />
+                                            <Column Id="%AID%_PB-nnn_C-12" Name="Col12" Width="5%" />
+                                          </Columns>
+                                          <op:usePart name="SYNC" xpath="//Dynamic/ChannelIndependentBlock/ParameterBlock[@Name='InterlockCellPart3']/*" />
+                                        </ParameterBlock>
+                                      </when>
+                                    </choose>
+                                    <choose ParamRefId="%AID%_UP-%TT%00001_R-%TT%0000101">
+                                      <when test="&gt;=13">
+                                        <ParameterBlock Id="%AID%_PB-nnn" Name="InterlockGrid4" Inline="true" Layout="Grid" HelpContext="SWA-Verriegelung">
+                                          <Rows>
+                                            <Row Id="%AID%_PB-nnn_R-1" Name="Row1" />
+                                          </Rows>
+                                          <Columns>
+                                            <Column Id="%AID%_PB-nnn_C-1" Name="Col1" Width="1%" />
+                                            <Column Id="%AID%_PB-nnn_C-2" Name="Col2" Width="10%" />
+                                            <Column Id="%AID%_PB-nnn_C-3" Name="Col3" Width="5%" />
+                                            <Column Id="%AID%_PB-nnn_C-4" Name="Col4" Width="13%" />
+                                            <Column Id="%AID%_PB-nnn_C-5" Name="Col5" Width="10%" />
+                                            <Column Id="%AID%_PB-nnn_C-6" Name="Col6" Width="5%" />
+                                            <Column Id="%AID%_PB-nnn_C-7" Name="Col7" Width="13%" />
+                                            <Column Id="%AID%_PB-nnn_C-8" Name="Col8" Width="10%" />
+                                            <Column Id="%AID%_PB-nnn_C-9" Name="Col9" Width="5%" />
+                                            <Column Id="%AID%_PB-nnn_C-10" Name="Col10" Width="13%" />
+                                            <Column Id="%AID%_PB-nnn_C-11" Name="Col11" Width="10%" />
+                                            <Column Id="%AID%_PB-nnn_C-12" Name="Col12" Width="5%" />
+                                          </Columns>
+                                          <op:usePart name="SYNC" xpath="//Dynamic/ChannelIndependentBlock/ParameterBlock[@Name='InterlockCellPart4']/*" />
+                                        </ParameterBlock>
+                                      </when>
+                                    </choose>
+                                    <choose ParamRefId="%AID%_UP-%TT%%CC%076_R-%TT%%CC%07601">
+                                      <when test="!=0">
+                                        <ParameterRefRef RefId="%AID%_UP-%TT%%CC%077_R-%TT%%CC%07701" IndentLevel="1" HelpContext="SWA-Umschaltpause" />
+                                      </when>
+                                    </choose>
+                                  </when>
                                 </choose>
                                 <ParameterSeparator Id="%AID%_PS-nnn" Text="" UIHint="HorizontalRuler" />
                               </when>
@@ -361,6 +494,11 @@
                                     <ParameterSeparator Id="%AID%_PS-nnn" Text="" UIHint="HorizontalRuler" />
                                   </when>
                                 </choose>
+                              </when>
+                              <when test="4">
+                                <ParameterSeparator Id="%AID%_PS-nnn" Text="Kanalkopplung" UIHint="Headline" />
+                                <op:usePart name="SYNC" xpath="//Dynamic/ChannelIndependentBlock/ParameterBlock[@Name='InterlockOwnerPart']/*" />
+                                <ParameterSeparator Id="%AID%_PS-nnn" Text="" UIHint="HorizontalRuler" />
                               </when>
                             </choose>
                           </when>
@@ -406,10 +544,15 @@
                                 <ParameterRefRef RefId="%AID%_P-%TT%00002_R-%TT%0000201" />
                                 <choose ParamRefId="%AID%_P-%TT%00002_R-%TT%0000201">
                                   <when test="!=%N%">
-                                    <ParameterRefRef RefId="%AID%_UP-%TT%%CC%008_R-%TT%%CC%00801" IndentLevel="1" HelpContext="%DOC%" />
-                                    <choose ParamRefId="%AID%_UP-%TT%%CC%008_R-%TT%%CC%00801">
-                                      <when test="1">
-                                        <ComObjectRefRef RefId="%AID%_O-%TT%00001_R-%TT%0000101" />
+                                    <!-- not for interlocked channels (CouplingState 3 or 4) -->
+                                    <choose ParamRefId="%AID%_P-%TT%%CC%081_R-%TT%%CC%08101">
+                                      <when test="&lt;3">
+                                        <ParameterRefRef RefId="%AID%_UP-%TT%%CC%008_R-%TT%%CC%00801" IndentLevel="1" HelpContext="%DOC%" />
+                                        <choose ParamRefId="%AID%_UP-%TT%%CC%008_R-%TT%%CC%00801">
+                                          <when test="1">
+                                            <ComObjectRefRef RefId="%AID%_O-%TT%00001_R-%TT%0000101" />
+                                          </when>
+                                        </choose>
                                       </when>
                                     </choose>
                                   </when>

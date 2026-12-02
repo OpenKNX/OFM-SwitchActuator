@@ -4,7 +4,7 @@
   <op:config name="%SWA_NumChannelsDefault%" value="%N%" />
   <op:config name="%SWA_HardwareSelect%" value="0" />
   <op:config name="%SWA_HasFrontControls%" value="0" />
-  <!-- synchronous switching: a change of this parameter (ParameterRef id) recalculates SWA_Relation (e.g. a hardware
+  <!-- synchronous switching and interlock: a change of this parameter (ParameterRef id) recalculates SWA_Relation (e.g. a hardware
        selection of the application), a value set by Assign does not start a calculation. It must not be used in another
        ParameterCalculation. Default: a constant parameter (no trigger) -->
   <op:config name="%SWA_RelationTriggerParamRef%" value="%AID%_P-%TT%00002_R-%TT%0000201" />
@@ -88,10 +88,11 @@
                 <TypeRestriction Base="Value" SizeInBit="8">
                   <Enumeration Text="keine" Value="0" Id="%ENID%" />
                   <Enumeration Text="Synchronisation" Value="1" Id="%ENID%" />
+                  <Enumeration Text="Verriegelung" Value="2" Id="%ENID%" />
                 </TypeRestriction>
               </ParameterType>
-              <!-- coupling of a channel for the overview (SWA_RelationLR): 0 none, 1 main channel, 10+k synchronous with channel k
-                   (k = 1..16, A..P) -->
+              <!-- coupling of a channel for the overview (SWA_RelationLR): 0 none, 1 main channel, 10+k synchronous with channel k,
+                   30+k interlocked with k (k = 1..16, A..P) -->
               <ParameterType Id="%AID%_PT-SWACouplingInfo" Name="SWACouplingInfo">
                 <TypeRestriction Base="Value" SizeInBit="8">
                   <Enumeration Text="keine" Value="0" Id="%ENID%" />
@@ -112,7 +113,27 @@
                   <Enumeration Text="synchron mit Kanal N" Value="24" Id="%ENID%" />
                   <Enumeration Text="synchron mit Kanal O" Value="25" Id="%ENID%" />
                   <Enumeration Text="synchron mit Kanal P" Value="26" Id="%ENID%" />
+                  <Enumeration Text="verriegelt mit Kanal A" Value="31" Id="%ENID%" />
+                  <Enumeration Text="verriegelt mit Kanal B" Value="32" Id="%ENID%" />
+                  <Enumeration Text="verriegelt mit Kanal C" Value="33" Id="%ENID%" />
+                  <Enumeration Text="verriegelt mit Kanal D" Value="34" Id="%ENID%" />
+                  <Enumeration Text="verriegelt mit Kanal E" Value="35" Id="%ENID%" />
+                  <Enumeration Text="verriegelt mit Kanal F" Value="36" Id="%ENID%" />
+                  <Enumeration Text="verriegelt mit Kanal G" Value="37" Id="%ENID%" />
+                  <Enumeration Text="verriegelt mit Kanal H" Value="38" Id="%ENID%" />
+                  <Enumeration Text="verriegelt mit Kanal I" Value="39" Id="%ENID%" />
+                  <Enumeration Text="verriegelt mit Kanal J" Value="40" Id="%ENID%" />
+                  <Enumeration Text="verriegelt mit Kanal K" Value="41" Id="%ENID%" />
+                  <Enumeration Text="verriegelt mit Kanal L" Value="42" Id="%ENID%" />
+                  <Enumeration Text="verriegelt mit Kanal M" Value="43" Id="%ENID%" />
+                  <Enumeration Text="verriegelt mit Kanal N" Value="44" Id="%ENID%" />
+                  <Enumeration Text="verriegelt mit Kanal O" Value="45" Id="%ENID%" />
+                  <Enumeration Text="verriegelt mit Kanal P" Value="46" Id="%ENID%" />
                 </TypeRestriction>
+              </ParameterType>
+              <!-- interlock: pause between switching off one channel and switching on the other one -->
+              <ParameterType Id="%AID%_PT-SWAInterlockPause" Name="SWAInterlockPause">
+                <TypeNumber SizeInBit="16" Type="unsignedInt" minInclusive="0" maxInclusive="5000" />
               </ParameterType>
             </ParameterTypes>
             <Parameters>
@@ -158,7 +179,7 @@
             <ComObjectRefs>
               <ComObjectRef Id="%AID%_O-%TT%00001_R-%TT%0000101" RefId="%AID%_O-%TT%00001" />
             </ComObjectRefs>
-            <!-- synchronous switching: one central calculation for all channels (see SwitchActuatorModule.script.js).
+            <!-- synchronous switching and interlock: one central calculation for all channels (see SwitchActuatorModule.script.js).
                  ETS (tested): it does not run calculations that share a parameter, so every parameter is used here only;
                  a change on the L side runs only LR, no calculation runs after another one. So only LR is used: it derives
                  the target, mask and first choice (R) from the checkboxes (L), the calculation never changes a checkbox -->
@@ -173,7 +194,7 @@
                   <op:include href="SwitchActuatorModule.templ.xml" xpath="//Dynamic/ChannelIndependentBlock/ParameterBlock[@Name='RelationCalcR']/*" type="template" prefix="SWA" IsInner="true" />
                 </RParameters>
               </ParameterCalculation>
-              <!-- channel activity: copies Ch%C%Active for SWA_Relation and unchecks all sync boxes of a channel that
+              <!-- channel activity: copies Ch%C%Active for SWA_Relation and unchecks all sync and interlock boxes of a channel that
                    becomes inactive and all boxes of other channels for it. Its output (checkboxes, copy) is the input of SWA_Relation,
                    the ETS chains both calculations (cascading, ETS >= 4.2, see the KNX Manufacturer Tool help). RL: nothing to do -->
               <ParameterCalculation Id="%AID%_PC-%TT%00003" Language="JavaScript" Name="SWA_RelationReset" LRTransformationFunc="SWA_RelationResetLR" LRTransformationParameters="{&quot;Count&quot;: %SWA_N%}" RLTransformationFunc="BASE_Nop">

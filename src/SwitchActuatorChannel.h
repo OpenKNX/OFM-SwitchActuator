@@ -24,8 +24,16 @@ class SwitchActuatorChannel : public OpenKNX::Channel
     // hardware driver, see SwaDrivers.h
     SwaRelayDriver *_relay;
 
-    // relay output with the operation mode
+    // interlock ("Verriegelung"): never both channels of a pair on. Switching on switches the other channel off first and
+    // waits for the pause ("Umschaltpause") since it was switched off, the last command wins
+    bool _interlockPending = false;  // switch on as soon as the pause has passed
+    bool _outputOn = false;          // output on (before the inversion for the operation mode "Öffner")
+    bool _offSinceValid = false;     // false: off since the start
+    uint32_t _offSince = 0;          // relay output switched off at (millis)
+    SwitchActuatorChannel *interlockPartner();
+    // relay output with the operation mode, remembers when it was switched off
     void writeOutput(bool on, bool operationMode);
+    bool isLocked();
 
     // synchronous switching: switch all channels following this main channel
     void switchFollowers(bool active);
@@ -65,6 +73,11 @@ class SwitchActuatorChannel : public OpenKNX::Channel
     // restore relay state after restart (from flash)
     void restoreState(bool active);
 
-    // switch relay directly without KNX logic (test mode)
+    // switch relay directly without KNX logic (test mode), switches the interlocked channel off before
     void testRelay(bool active);
+
+    // interlock: the other channel switches on, cancel a pending switch on and a switch on delay, switch off
+    void interlockRelease();
+    // interlock: relay output off for at least the given time
+    bool isOffLongerThan(uint32_t ms);
 };

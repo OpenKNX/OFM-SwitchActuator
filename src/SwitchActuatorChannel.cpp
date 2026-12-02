@@ -28,7 +28,8 @@ void SwitchActuatorChannel::processInputKo(GroupObject &ko)
     switch (ko.asap())
     {
         case SWA_KoCentralFunction:
-            if (ParamSWA_ChCentralFunction)
+            // interlocked channels do not take part in the central function (the ETS hides the setting)
+            if (ParamSWA_ChCentralFunction && interlockPartner() == nullptr)
             {
                 newActive = ko.value(DPT_Switch);
                 logDebugP("SWA_KoCentralFunction: %u", newActive);
@@ -123,6 +124,9 @@ int8_t SwitchActuatorChannel::mainChannelIndex()
         return -1;
     if (channelParamByte(main, SWA_ChSyncTarget) != 0)
         return -1;
+    // an interlocked channel cannot be a main channel
+    if (openknxSwitchActuatorModule.interlockPartner(main) >= 0)
+        return -1;
 
     return main;
 }
@@ -142,7 +146,43 @@ void SwitchActuatorChannel::writeOutput(bool on, bool operationMode)
     if (_relay == nullptr)
         return;
 
+    if (_outputOn && !on)
+    {
+        _offSince = millis();
+        _offSinceValid = true;
+    }
+    _outputOn = on;
     _relay->set(operationMode ? !on : on);
+}
+
+SwitchActuatorChannel *SwitchActuatorChannel::interlockPartner()
+{
+    const int8_t partner = openknxSwitchActuatorModule.interlockPartner(_channelIndex);
+    return partner >= 0 ? openknxSwitchActuatorModule.getChannel(partner) : nullptr;
+}
+
+bool SwitchActuatorChannel::isLocked()
+{
+    return (bool)KoSWA_ChLockStatus.value(DPT_Switch);
+}
+
+bool SwitchActuatorChannel::isOffLongerThan(uint32_t ms)
+{
+    if (_outputOn)
+        return false;
+    return !_offSinceValid || delayCheck(_offSince, ms);
+}
+
+void SwitchActuatorChannel::interlockRelease()
+{
+    _interlockPending = false;
+    turnOnDelayTimer = 0;
+    if (isRelayActive() || _outputOn)
+    {
+        logDebugP("Interlock: switched off by the other channel");
+        turnOffDelayTimer = 0;
+        doSwitchInternal(false);
+    }
 }
 
 void SwitchActuatorChannel::switchFollowers(bool active)
@@ -433,10 +473,40 @@ void SwitchActuatorChannel::doSwitchInternal(bool active, bool syncSwitch)
         return;
     }
 
+    // any switch off ends a pending switch on (interlock)
+    if (!active)
+        _interlockPending = false;
+
     if (_relay == nullptr)
     {
         logErrorP("No relay driver for channel index %u (hardware channel count %u)", _channelIndex, OPENKNX_SWA_CHANNEL_COUNT);
         return;
+    }
+
+    if (active)
+    {
+        // interlock: the other channel goes off first, this one goes on after the pause (loop)
+        SwitchActuatorChannel *partner = interlockPartner();
+        if (partner != nullptr)
+        {
+            if (partner->isLocked() && partner->isRelayActive())
+            {
+                logInfoP("Interlock: channel %c is locked and on, channel is not switched on", 'A' + openknxSwitchActuatorModule.interlockPartner(_channelIndex));
+                _interlockPending = false;
+                sendStatus(isRelayActive());
+                return;
+            }
+
+            partner->interlockRelease();
+            const uint16_t pause = openknxSwitchActuatorModule.interlockPauseMS(_channelIndex);
+            if (!_outputOn && pause > 0 && !partner->isOffLongerThan(pause))
+            {
+                logDebugP("Interlock: switch on after %u ms", pause);
+                _interlockPending = true;
+                return;
+            }
+            _interlockPending = false;
+        }
     }
 
     // invert in case of operation mode is opening contact
@@ -492,6 +562,18 @@ void SwitchActuatorChannel::loop()
         turnOffDelayTimer = 0;
     }
 
+    // interlock: switch on as soon as the other channel is off for the pause
+    if (_interlockPending)
+    {
+        SwitchActuatorChannel *partner = interlockPartner();
+        if (partner == nullptr || partner->isOffLongerThan(openknxSwitchActuatorModule.interlockPauseMS(_channelIndex)))
+        {
+            logDebugP("Interlock: pause passed, switch on");
+            _interlockPending = false;
+            doSwitchInternal(true);
+        }
+    }
+
     // On/off status is sent immediately on change in doSwitchInternal(); here we only handle the
     // cyclic resend through the shared helper so all status outputs use the same mechanism.
     SwaStatus::sendSwitch(KoSWA_ChStatus, true, isRelayActive(), ParamSWA_ChStatusCyclicTimeMS, statusCyclicSendTimer);
@@ -518,6 +600,11 @@ void SwitchActuatorChannel::loop()
 
 void SwitchActuatorChannel::testRelay(bool active)
 {
+    // never both relays of an interlocked pair on, also not in the test mode
+    SwitchActuatorChannel *partner = active ? interlockPartner() : nullptr;
+    if (partner != nullptr)
+        partner->testRelay(false);
+
     if (_relay != nullptr)
         _relay->setBlocking(active);
 }
