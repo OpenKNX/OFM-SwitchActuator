@@ -78,6 +78,16 @@ void SwitchActuatorModule::processTemperature()
 
     _temperatureSensor->loop();
 
+    // nothing is sent before the startup delay has elapsed (the network is not connected yet)
+    const bool sendAllowed = openknx.afterStartupDelay();
+
+    // an alarm set before the startup delay is sent once afterwards
+    if (_temperatureAlarmPending && sendAllowed)
+    {
+        _temperatureAlarmPending = false;
+        setTemperatureAlarm(_overTemperature);
+    }
+
     if (!_temperatureSensor->ready())
     {
         // no valid value (sensor shorted or open): no monitoring, an active alarm stays
@@ -87,15 +97,18 @@ void SwitchActuatorModule::processTemperature()
 
     const float temperature = _temperatureSensor->temperature();
 
-    // send temperature on change and/or cyclic
+    // send temperature on change and/or cyclic, the first value once after the startup delay
     bool send = false;
-    if (ParamSWA_TempSend)
+    if (ParamSWA_TempSend && sendAllowed)
     {
-        if (ParamSWA_TempSendMinChange > 0 &&
-            (!_temperaturePrimed || fabsf(temperature - _temperatureLastSent) >= ParamSWA_TempSendMinChange))
+        const bool cyclic = ParamSWA_TempSendCyclicTimeMS > 0;
+        if (!_temperaturePrimed && (ParamSWA_TempSendMinChange > 0 || cyclic))
+            send = true;
+        else if (ParamSWA_TempSendMinChange > 0 && fabsf(temperature - _temperatureLastSent) >= ParamSWA_TempSendMinChange)
             send = true;
 
-        if (ParamSWA_TempSendCyclicTimeMS > 0 && delayCheck(_temperatureCyclicTimer, ParamSWA_TempSendCyclicTimeMS))
+        // the cycle starts with the first value, a change does not restart it
+        if (cyclic && (!_temperaturePrimed || delayCheck(_temperatureCyclicTimer, ParamSWA_TempSendCyclicTimeMS)))
         {
             send = true;
             _temperatureCyclicTimer = delayTimerInit();
@@ -132,7 +145,7 @@ void SwitchActuatorModule::processTemperature()
             setTemperatureAlarm(false);
         }
         // resend the active alarm cyclically
-        else if (ParamSWA_TempMonitorAlarmSend && ParamSWA_TempMonitorCyclicTimeMS > 0 && delayCheck(_overTemperatureCyclicTimer, ParamSWA_TempMonitorCyclicTimeMS))
+        else if (ParamSWA_TempMonitorAlarmSend && sendAllowed && ParamSWA_TempMonitorCyclicTimeMS > 0 && delayCheck(_overTemperatureCyclicTimer, ParamSWA_TempMonitorCyclicTimeMS))
         {
             KoSWA_TemperatureAlarm.value(true, DPT_Alarm);
             _overTemperatureCyclicTimer = delayTimerInit();
@@ -195,10 +208,14 @@ void SwitchActuatorModule::processTemperature()
 void SwitchActuatorModule::setTemperatureAlarm(bool alarm)
 {
     _overTemperatureCyclicTimer = delayTimerInit();
-    if (ParamSWA_TempMonitorAlarmSend)
+    if (ParamSWA_TempMonitorAlarmSend && openknx.afterStartupDelay())
         KoSWA_TemperatureAlarm.value(alarm, DPT_Alarm);
     else
+    {
         KoSWA_TemperatureAlarm.valueNoSend(alarm, DPT_Alarm);
+        // before the startup delay: sent once afterwards (processTemperature), only an active alarm
+        _temperatureAlarmPending = ParamSWA_TempMonitorAlarmSend && alarm;
+    }
 }
 
 bool SwitchActuatorModule::isOverTemperature()

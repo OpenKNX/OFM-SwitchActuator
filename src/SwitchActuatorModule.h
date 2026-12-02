@@ -93,6 +93,7 @@ class SwitchActuatorModule : public OpenKNX::Module
     bool _overTemperatureSwitchedOff = false; // relays switched off and blocked, ends below the lock value
     uint32_t _overTemperatureTimer = 0;       // delay until the monitoring triggers
     uint32_t _overTemperatureCyclicTimer = 0; // cyclic resend of the alarm
+    bool _temperatureAlarmPending = false;    // alarm set before the startup delay, sent once afterwards
     bool _temperaturePrimed = false;
     float _temperatureLastSent = 0.0f;
     uint32_t _temperatureCyclicTimer = 0;

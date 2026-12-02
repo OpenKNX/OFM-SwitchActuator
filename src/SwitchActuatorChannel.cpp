@@ -257,6 +257,18 @@ void SwitchActuatorChannel::sendStatus(bool active)
     if (isShutterRelay())
         return;
 
+    // before the startup delay has elapsed (e.g. relay states restored from the flash) only the KO values are set,
+    // loop() sends the status once afterwards
+    if (!openknx.afterStartupDelay())
+    {
+        KoSWA_ChStatus.valueNoSend(active, DPT_Switch);
+        if (ParamSWA_ChStatusInverted)
+            KoSWA_ChStatusInverted.valueNoSend(!active, DPT_Switch);
+        _statusPending = true;
+        return;
+    }
+
+    _statusPending = false;
     KoSWA_ChStatus.value(active, DPT_Switch);
 
     if (ParamSWA_ChStatusInverted)
@@ -709,13 +721,7 @@ void SwitchActuatorChannel::doSwitchInternal(bool active, bool syncSwitch)
     else
     {
         logDebugP("Set channel status %u", active);
-        KoSWA_ChStatus.value(active, DPT_Switch);
-
-        if (ParamSWA_ChStatusInverted)
-        {
-            logDebugP("Set channel inverted status %u", !active);
-            KoSWA_ChStatusInverted.value(!active, DPT_Switch);
-        }
+        sendStatus(active);
     }
 
     // all channels synchronous to this channel follow (output and status, with the operation mode of this channel)
@@ -776,9 +782,18 @@ void SwitchActuatorChannel::loop()
 
     // On/off status is sent immediately on change in doSwitchInternal(); here we only handle the
     // cyclic resend through the shared helper so all status outputs use the same mechanism.
-    // not for a roller shutter (no status KO)
-    if (!isShutterRelay())
+    // not for a roller shutter (no status KO). Nothing is sent before the startup delay has elapsed, a status set
+    // before is sent once afterwards.
+    if (!isShutterRelay() && openknx.afterStartupDelay())
+    {
+        if (_statusPending)
+        {
+            sendStatus(isRelayActive());
+            if (ParamSWA_ChStatusCyclicTimeMS > 0)
+                statusCyclicSendTimer = delayTimerInit();
+        }
         SwaStatus::sendSwitch(KoSWA_ChStatus, true, isRelayActive(), ParamSWA_ChStatusCyclicTimeMS, statusCyclicSendTimer);
+    }
 
 #ifdef OPENKNX_SWA_SWITCH_PINS
     if (ParamSWA_FrontControlInput)

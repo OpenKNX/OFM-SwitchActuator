@@ -623,7 +623,10 @@ void SwitchActuatorChannel::loopShutter()
         {
             // start of a movement: no start delay if the motor still runs on into the same direction
             _mtOnMS = (_mtCoastMS > 0 && dirUp == _mtUp) ? startDelay : 0;
-            KoSWA_ChShutterDirectionStatus.value(!dirUp, DPT_UpDown);
+            if (openknx.afterStartupDelay())
+                KoSWA_ChShutterDirectionStatus.value(!dirUp, DPT_UpDown);
+            else
+                KoSWA_ChShutterDirectionStatus.valueNoSend(!dirUp, DPT_UpDown);
         }
         _mtOn = true;
         _mtUp = dirUp;
@@ -650,6 +653,18 @@ void SwitchActuatorChannel::loopShutter()
     {
         _shStatusPending = false;
         sendShutterStatus(true);
+    }
+    // once after the startup delay: the known position (restored after a deliberate restart or reached in the meantime),
+    // including the end positions. Unknown: nothing, the status follows the reference run. A movement in progress sends its
+    // status at the end anyway.
+    if (_shStartupStatus && openknx.afterStartupDelay())
+    {
+        _shStartupStatus = false;
+        if (!_shStatusPending && isShutterAtRest())
+        {
+            _shTopSent = _shBottomSent = -1;
+            sendShutterStatus(true);
+        }
     }
 
     if (_shDir == SH_STOP)
@@ -752,8 +767,9 @@ void SwitchActuatorChannel::loopShutter()
         }
     }
 
+    // before the startup delay nothing is sent, a movement in the meantime is sent afterwards
     const bool moving = up->_outputOn || down->_outputOn;
-    if (moving != _shMovingSent)
+    if (moving != _shMovingSent && openknx.afterStartupDelay())
     {
         _shMovingSent = moving;
         KoSWA_ChShutterMoving.value(moving, DPT_State);
@@ -769,6 +785,9 @@ void SwitchActuatorChannel::sendShutterStatus(bool send)
     const uint8_t slat = (uint8_t)(_slPos * 100.0f + 0.5f);
     const bool top = percent == 0;
     const bool bottom = percent == 100;
+    // before the startup delay only the KO values, the status is sent once afterwards (loopShutter)
+    if (send && !openknx.afterStartupDelay())
+        send = false;
     if (send)
     {
         KoSWA_ChShutterPositionStatus.value(percent, DPT_Scaling);

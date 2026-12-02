@@ -23,6 +23,8 @@ class SwitchActuatorChannel : public OpenKNX::Channel
     uint32_t turnOnDelayTimer = 0;
     uint32_t turnOffDelayTimer = 0;
     uint32_t switchLastTrigger = 0;
+    // a status set before the startup delay has elapsed is sent once afterwards (the network is not connected before)
+    bool _statusPending = false;
 
     // hardware driver, see SwaDrivers.h
     SwaRelayDriver *_relay;
@@ -105,6 +107,7 @@ class SwitchActuatorChannel : public OpenKNX::Channel
     uint32_t _mtOnMS = 0;             // time the relay is on
     uint32_t _mtCoastMS = 0;          // remaining run on after switching off
     bool _shStatusPending = false;    // status after the run on
+    bool _shStartupStatus = true;     // send the known position once after the startup delay
     uint32_t shutterTravelMS(bool up);
     int32_t shutterStartDelayMS();
     int32_t shutterStopDelayMS();
