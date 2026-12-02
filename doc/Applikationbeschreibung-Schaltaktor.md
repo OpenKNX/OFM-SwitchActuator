@@ -43,32 +43,7 @@ Basierend auf dieser Auswahl werden einige Konfigurationsoptionen ein- bzw. ausg
 
 ##### **Ausgaben**
 
-Verschiedene KO-Ausgaben können hier aktiviert werden.
-
-<!-- DOC -->
-###### **Gesamtleistung senden**
-
-Die absolute Gesamtleistung über alle aktiven Kanäle kann hier gesendet werden.
-
-<!-- DOC -->
-###### **Gesamtstrom senden**
-
-Die absolute Gesamtstrom über alle aktiven Kanäle kann hier gesendet werden.
-
-<!-- DOC -->
-####### **Mindeständerung relativ**
-
-Änderungen werden gesendet, wenn sowohl die relative wie auch absolute Mindeständerung erfüllt ist.
-
-<!-- DOC -->
-####### **Mindeständerung absolut**
-
-Änderungen werden gesendet, wenn sowohl die relative wie auch absolute Mindeständerung erfüllt ist.
-
-<!-- DOC -->
-####### **Messwert zyklisch senden**
-
-Der Messwert kann bei Bedarf auch zyklisch gesendet werden.
+Verschiedene KO-Ausgaben können hier aktiviert werden. Die Leistungsmessung (Wirkleistung, Strom, Spannung, Gesamtwerte, Lastüberwachung) ist nicht Teil des Schaltaktors, sie steht im Modul Leistungsmessung (OFM-PowerSensor).
 
 ##### **Frontbedienung**
 
@@ -191,23 +166,9 @@ Eine optional Schaltaktion bei Busspannungswiederkehr kann hier festgelegt werde
 Zusätzliche Funktionen stehen hier zur Verfügung.
 
 <!-- DOC -->
-#### **Messungen aktivieren**
-
-Festlegung, ob die Funktionen zu Messungen genutzt werden sollen.
-
-<!-- DOC -->
 #### **Szenen aktivieren**
 
 Festlegung, ob Szenenfunktionen genutzt werden sollen.
-
-### **Messungen**
-
-Einstellungen zu Leistungs-, Strom- und Spannungsmessungen.
-
-<!-- DOC -->
-#### **Bei Änderung senden**
-
-Hier wird festgelegt, ob der Messwert bei Änderung gesendet werden soll.
 
 ### **Szene**
 

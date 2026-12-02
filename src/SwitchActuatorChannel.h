@@ -1,12 +1,11 @@
 #pragma once
 #include "OpenKNX.h"
 #include "StatusOutput.h"
-#ifdef OPENKNX_SWA_BL0942_SPI
-  #include "BL0942.h"
 
-  #define OPENKNX_SWA_BL0942_INIT_DELAY 5000 // wait 5s to let capacitors charge first
-  #define OPENKNX_SWA_BL0942_LOOP_DELAY 100
-#endif
+// The power measurement is a module of its own (OFM-PowerSensor, prefix PWR), there is no C++ interface to it: the load
+// monitoring (load states with alarm KOs) stays in PWR and does not switch the channel (connect an alarm KO to the lock KO
+// of the channel).
+// Operating hours counters are in OFM-Meter (e.g. with the status KO of the channel as existing KO).
 
 #define SWITCH_DEBOUNCE 250
 
@@ -27,24 +26,6 @@ class SwitchActuatorChannel : public OpenKNX::Channel
     void processScene(uint8_t sceneNumber, bool learn);
     void relaisOff();
 
-#ifdef OPENKNX_SWA_BL0942_SPI
-    bl0942::BL0942 bl0942 = bl0942::BL0942(OPENKNX_SWA_BL0942_SPI);
-    bl0942::SensorData lastDataReceived;
-
-    bool bl0942Initialized = false;
-    uint32_t bl0942StartupDelay = 0;
-    uint32_t bl0942UpdateTimer = 0;
-    SwaStatus::ValueState _statusPower;
-    SwaStatus::ValueState _statusCurrent;
-    SwaStatus::ValueState _statusVoltage;
-
-    uint32_t _debugTimer = 0;
-
-    void dataReceivedBl0942(bl0942::SensorData &data);
-    void setChannelSelectorBl0942(bool active);
-    void initBl0942();
-#endif
-
   protected:
 
   public:
@@ -59,9 +40,4 @@ class SwitchActuatorChannel : public OpenKNX::Channel
     bool isRelayActive();
     void savePower();
     bool restorePower();
-
-#ifdef OPENKNX_SWA_BL0942_SPI
-    float getPower();
-    float getCurrent();
-#endif
 };

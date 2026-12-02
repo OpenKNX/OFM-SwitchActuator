@@ -17,10 +17,6 @@
   const uint16_t RELAY_RESET_PINS[OPENKNX_SWA_CHANNEL_COUNT] = {};
 #endif
 
-#ifdef OPENKNX_SWA_BL0942_SPI
-  const uint16_t RELAY_MEASURE_EN_PINS[OPENKNX_SWA_CHANNEL_COUNT] = {OPENKNX_SWA_MEASURE_EN_PINS};
-  const uint16_t RELAY_MEASURE_CS_PINS[OPENKNX_SWA_CHANNEL_COUNT] = {OPENKNX_SWA_MEASURE_CS_PINS};
-#endif
 
 #ifdef OPENKNX_SWA_STATUS_PINS
 const uint16_t RELAY_STATUS_PINS[OPENKNX_SWA_CHANNEL_COUNT] = {OPENKNX_SWA_STATUS_PINS};
@@ -59,11 +55,6 @@ class SwitchActuatorModule : public OpenKNX::Module
 
   private:
     SwitchActuatorChannel *channel[OPENKNX_SWA_CHANNEL_COUNT];
-
-#ifdef OPENKNX_SWA_BL0942_SPI
-    SwaStatus::ValueState _statusTotalCurrent;
-    SwaStatus::ValueState _statusTotalPower;
-#endif
 };
 
 extern SwitchActuatorModule openknxSwitchActuatorModule;
