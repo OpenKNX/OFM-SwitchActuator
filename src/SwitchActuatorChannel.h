@@ -24,6 +24,17 @@ class SwitchActuatorChannel : public OpenKNX::Channel
     // hardware driver, see SwaDrivers.h
     SwaRelayDriver *_relay;
 
+    // stair light ("Zusatzfunktionen" -> "Treppenlicht aktivieren")
+    enum StairPhase : uint8_t
+    {
+        STAIR_IDLE,    // stair light not running
+        STAIR_ON,      // stair light time running
+        STAIR_WARN,    // prewarning: output off for the warning duration
+        STAIR_PREWARN, // prewarning: output on again for the prewarning time
+    };
+    StairPhase stairPhase = STAIR_IDLE;
+    uint32_t stairTimer = 0;
+
     // interlock ("Verriegelung"): never both channels of a pair on. Switching on switches the other channel off first and
     // waits for the pause ("Umschaltpause") since it was switched off, the last command wins
     bool _interlockPending = false;  // switch on as soon as the pause has passed
@@ -35,9 +46,16 @@ class SwitchActuatorChannel : public OpenKNX::Channel
     void writeOutput(bool on, bool operationMode);
     bool isLocked();
 
-    // synchronous switching: switch all channels following this main channel
+    // synchronous switching: set the outputs of all channels following this main channel
+    void setOutputGroup(bool on);
     void switchFollowers(bool active);
 
+    void startStairLight();
+    void stopStairLight();
+
+    bool isStairLight();
+    void processStairLight(bool on);
+    void loopStairLight();
     void sendStatus(bool active);
 
     void doSwitchInternal(bool active, bool syncSwitch = true);
@@ -66,11 +84,13 @@ class SwitchActuatorChannel : public OpenKNX::Channel
     int8_t mainChannelIndex();
     // a synchronous channel follows its main channel: output and status only, no own logic
     void followMain(bool active, bool operationMode);
+    // set only the relay output (stair light prewarning), status unchanged
+    void setOutput(bool on, bool operationMode);
 
     void savePower();
     bool restorePower();
 
-    // restore relay state after restart (from flash)
+    // restore relay state after restart (from flash), starts the stair light time if needed
     void restoreState(bool active);
 
     // switch relay directly without KNX logic (test mode), switches the interlocked channel off before

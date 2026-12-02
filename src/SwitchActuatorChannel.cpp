@@ -78,6 +78,12 @@ void SwitchActuatorChannel::processSwitchInput(bool newActive)
         return;
     }
 
+    if (isStairLight())
+    {
+        processStairLight(newActive);
+        return;
+    }
+
     if (newActive == (bool)KoSWA_ChStatus.value(DPT_Switch))
     {
         // the status does not change yet while a switch is pending: switching off during the switch on delay or the
@@ -155,6 +161,11 @@ void SwitchActuatorChannel::followMain(bool active, bool operationMode)
     KoSWA_ChStatus.valueNoSend(active, DPT_Switch);
 }
 
+void SwitchActuatorChannel::setOutput(bool on, bool operationMode)
+{
+    writeOutput(on, operationMode);
+}
+
 void SwitchActuatorChannel::writeOutput(bool on, bool operationMode)
 {
     if (_relay == nullptr)
@@ -199,6 +210,18 @@ void SwitchActuatorChannel::interlockRelease()
     }
 }
 
+void SwitchActuatorChannel::setOutputGroup(bool on)
+{
+    setOutput(on, ParamSWA_ChOperationMode);
+
+    for (uint8_t i = 0; i < openknxSwitchActuatorModule.visibleChannelCount(); i++)
+    {
+        SwitchActuatorChannel *follower = openknxSwitchActuatorModule.getChannel(i);
+        if (follower != nullptr && follower->mainChannelIndex() == _channelIndex)
+            follower->setOutput(on, ParamSWA_ChOperationMode);
+    }
+}
+
 void SwitchActuatorChannel::switchFollowers(bool active)
 {
     for (uint8_t i = 0; i < openknxSwitchActuatorModule.visibleChannelCount(); i++)
@@ -212,6 +235,12 @@ void SwitchActuatorChannel::switchFollowers(bool active)
     }
 }
 
+bool SwitchActuatorChannel::isStairLight()
+{
+    // "Zusatzfunktionen" -> "Treppenlicht aktivieren"
+    return ParamSWA_ChStairLightActive;
+}
+
 void SwitchActuatorChannel::sendStatus(bool active)
 {
     KoSWA_ChStatus.value(active, DPT_Switch);
@@ -220,13 +249,118 @@ void SwitchActuatorChannel::sendStatus(bool active)
         KoSWA_ChStatusInverted.value(!active, DPT_Switch);
 }
 
+void SwitchActuatorChannel::processStairLight(bool on)
+{
+    logDebugP("processStairLight (on=%u, phase=%u)", on, stairPhase);
+
+    if (on)
+    {
+        if (stairPhase != STAIR_IDLE && !ParamSWA_ChStairRetrigger)
+        {
+            logDebugP("Stair light running, retrigger not allowed");
+            sendStatus(isRelayActive());
+            return;
+        }
+
+        startStairLight();
+    }
+    else
+    {
+        if (!ParamSWA_ChStairOff)
+        {
+            logDebugP("Stair light can not be switched off");
+            sendStatus(isRelayActive());
+            return;
+        }
+
+        logDebugP("Stop stair light");
+        stopStairLight();
+    }
+}
+
+void SwitchActuatorChannel::startStairLight()
+{
+    logDebugP("Start stair light for %u ms", ParamSWA_ChStairTimeTimeMS);
+
+    const bool wasWarning = stairPhase == STAIR_WARN;
+    stairPhase = STAIR_ON;
+    stairTimer = delayTimerInit();
+
+    if (!isRelayActive())
+    {
+        doSwitch(true);
+        return;
+    }
+
+    // output was switched off by the prewarning, switch it on again
+    if (wasWarning)
+        setOutputGroup(true);
+
+    sendStatus(true);
+}
+
+void SwitchActuatorChannel::stopStairLight()
+{
+    stairPhase = STAIR_IDLE;
+    doSwitch(false);
+}
+
+void SwitchActuatorChannel::loopStairLight()
+{
+    switch (stairPhase)
+    {
+        case STAIR_IDLE:
+            return;
+
+        case STAIR_ON:
+            if (!delayCheck(stairTimer, ParamSWA_ChStairTimeTimeMS))
+                return;
+
+            if (!ParamSWA_ChStairWarn)
+            {
+                logDebugP("Stair light time elapsed");
+                stopStairLight();
+                return;
+            }
+
+            // prewarning: switch output off for the warning duration, the status stays on
+            logDebugP("Stair light time elapsed, prewarning for %u ms", ParamSWA_ChStairWarnDurationTimeMS);
+            stairPhase = STAIR_WARN;
+            stairTimer = delayTimerInit();
+            setOutputGroup(false);
+            return;
+
+        case STAIR_WARN:
+            if (!delayCheck(stairTimer, ParamSWA_ChStairWarnDurationTimeMS))
+                return;
+
+            // switch output on again for the prewarning time
+            logDebugP("Prewarning done, light on for %u ms", ParamSWA_ChStairPrewarnTimeMS);
+            stairPhase = STAIR_PREWARN;
+            stairTimer = delayTimerInit();
+            setOutputGroup(true);
+            return;
+
+        case STAIR_PREWARN:
+            if (!delayCheck(stairTimer, ParamSWA_ChStairPrewarnTimeMS))
+                return;
+
+            logDebugP("Prewarning time elapsed");
+            stopStairLight();
+            return;
+    }
+}
+
 void SwitchActuatorChannel::restoreState(bool active)
 {
     // a synchronous channel is restored together with its main channel
     if (isFollower())
         return;
 
-    doSwitch(active, false);
+    if (active && isStairLight())
+        processStairLight(true);
+    else
+        doSwitch(active, false);
 }
 
 void SwitchActuatorChannel::processLockInput(bool newActive)
@@ -241,6 +375,12 @@ void SwitchActuatorChannel::processLockInput(bool newActive)
 
     if (newActive)
     {
+        // a lock freezes the channel, a running stair light time is stopped. If the output
+        // is just off because of the prewarning, it is switched on again to match the status.
+        if (stairPhase == STAIR_WARN)
+            setOutputGroup(true);
+        stairPhase = STAIR_IDLE;
+
         statusDuringLock = (bool)KoSWA_ChStatus.value(DPT_Switch);
 
         if (ParamSWA_ChBehaviorLock > 0)
@@ -487,9 +627,12 @@ void SwitchActuatorChannel::doSwitchInternal(bool active, bool syncSwitch)
         return;
     }
 
-    // any switch off ends a pending switch on (interlock)
+    // any switch off ends a running stair light (including its prewarning) and a pending switch on (interlock)
     if (!active)
+    {
+        stairPhase = STAIR_IDLE;
         _interlockPending = false;
+    }
 
     if (_relay == nullptr)
     {
@@ -507,6 +650,7 @@ void SwitchActuatorChannel::doSwitchInternal(bool active, bool syncSwitch)
             {
                 logInfoP("Interlock: channel %c is locked and on, channel is not switched on", 'A' + openknxSwitchActuatorModule.interlockPartner(_channelIndex));
                 _interlockPending = false;
+                stairPhase = STAIR_IDLE;
                 sendStatus(isRelayActive());
                 return;
             }
@@ -563,6 +707,8 @@ void SwitchActuatorChannel::loop()
     if (_relay != nullptr)
         _relay->loop();
 
+    loopStairLight();
+
     if (turnOnDelayTimer > 0 && delayCheck(turnOnDelayTimer, ParamSWA_ChTurnOnDelayTimeMS))
     {
         logDebugP("Turn relay on after turn on delay");
@@ -600,7 +746,11 @@ void SwitchActuatorChannel::loop()
         {
             logDebugP("Button channel %u pressed", _channelIndex + 1);
             switchLastTrigger = delayTimerInit();
-            doSwitch(!isRelayActive());
+            if (isStairLight())
+                // button starts (or retriggers) the stair light, switches off if allowed
+                processStairLight(!(isRelayActive() && ParamSWA_ChStairOff));
+            else
+                doSwitch(!isRelayActive());
         }
     }
 #endif
@@ -653,6 +803,13 @@ bool SwitchActuatorChannel::restorePower()
     {
         bool active = ParamSWA_ChBehaviorPowerRegain == 2;
         doSwitchInternal(active);
+
+        // switched on by power regain: a stair light still switches off after its time
+        if (active && isStairLight())
+        {
+            stairPhase = STAIR_ON;
+            stairTimer = delayTimerInit();
+        }
 
         logDebugP("Restore power, switch relay (active=%u)", active);
     }

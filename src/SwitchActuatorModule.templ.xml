@@ -74,7 +74,7 @@
               </Union>
               <Union SizeInBit="8">
                 <Memory CodeSegment="%AID%_RS-04-00000" Offset="9" BitOffset="0" />
-                <Parameter Id="%AID%_UP-%TT%%CC%017" Name="Ch%C%StairLightActive" ParameterType="%AID%_PT-OnOffYesNo" Offset="0" BitOffset="0" Text="Treppenlicht aktivieren" Value="0" Access="None" />
+                <Parameter Id="%AID%_UP-%TT%%CC%017" Name="Ch%C%StairLightActive" ParameterType="%AID%_PT-OnOffYesNo" Offset="0" BitOffset="0" Text="Treppenlicht aktivieren" Value="0" />
                 <Parameter Id="%AID%_UP-%TT%%CC%018" Name="Ch%C%ScenesActive" ParameterType="%AID%_PT-OnOffYesNo" Offset="0" BitOffset="1" Text="Szenen aktivieren" Value="0" />
                 <!-- bit 2 free: was UP-%TT%%CC%053 "Messungen aktivieren" (published, measurement in OFM-PowerSensor), do not reuse the id -->
                 <!-- 4 bits free -->
@@ -83,12 +83,19 @@
               <Union SizeInBit="40">
                 <Memory CodeSegment="%AID%_RS-04-00000" Offset="10" BitOffset="0" />
                 <Parameter Id="%AID%_UP-%TT%%CC%019" Name="Ch%C%StairTimeBase" ParameterType="%AID%_PT-DelayBase10" Offset="0" BitOffset="0" Text="Zeit für Treppenlicht" Value="0" />
-                <Parameter Id="%AID%_UP-%TT%%CC%020" Name="Ch%C%StairTimeTime" ParameterType="%AID%_PT-DelayTime" Offset="0" BitOffset="2" Text="Zeit für Treppenlicht" Value="30" />
+                <Parameter Id="%AID%_UP-%TT%%CC%020" Name="Ch%C%StairTimeTime" ParameterType="%AID%_PT-DelayTime" Offset="0" BitOffset="2" Text="Zeit für Treppenlicht" Value="120" />
                 <Parameter Id="%AID%_UP-%TT%%CC%021" Name="Ch%C%StairRetrigger" ParameterType="%AID%_PT-OnOffYesNo" Offset="2" BitOffset="0" Text="Treppenlicht kann verlängert werden" Value="1" />
                 <Parameter Id="%AID%_UP-%TT%%CC%022" Name="Ch%C%StairOff" ParameterType="%AID%_PT-OnOffYesNo" Offset="2" BitOffset="1" Text="Treppenlicht kann ausgeschaltet werden" Value="1" />
-                <!-- 6 bits free -->
-                <Parameter Id="%AID%_UP-%TT%%CC%023" Name="Ch%C%StairBlinkBase" ParameterType="%AID%_PT-DelayBase10" Offset="3" BitOffset="0" Text="Treppenlicht blinkt im Rhythmus" Value="3" />
-                <Parameter Id="%AID%_UP-%TT%%CC%024" Name="Ch%C%StairBlinkTime" ParameterType="%AID%_PT-DelayTime" Offset="3" BitOffset="2" Text="Treppenlicht blinkt im Rhythmus" Value="0" />
+                <Parameter Id="%AID%_UP-%TT%%CC%069" Name="Ch%C%StairWarn" ParameterType="%AID%_PT-OnOffYesNo" Offset="2" BitOffset="2" Text="Vorwarnung" Value="0" />
+                <!-- 5 bits free -->
+                <!-- former "Treppenlicht blinkt im Rhythmus" -->
+                <Parameter Id="%AID%_UP-%TT%%CC%023" Name="Ch%C%StairWarnDurationBase" ParameterType="%AID%_PT-DelayBase10" Offset="3" BitOffset="0" Text="Warndauer" Value="0" />
+                <Parameter Id="%AID%_UP-%TT%%CC%024" Name="Ch%C%StairWarnDurationTime" ParameterType="%AID%_PT-DelayTime" Offset="3" BitOffset="2" Text="Warndauer" Value="1" />
+              </Union>
+              <Union SizeInBit="16">
+                <Memory CodeSegment="%AID%_RS-04-00000" Offset="15" BitOffset="0" />
+                <Parameter Id="%AID%_UP-%TT%%CC%070" Name="Ch%C%StairPrewarnBase" ParameterType="%AID%_PT-DelayBase10" Offset="0" BitOffset="0" Text="Vorwarnzeit" Value="0" />
+                <Parameter Id="%AID%_UP-%TT%%CC%071" Name="Ch%C%StairPrewarnTime" ParameterType="%AID%_PT-DelayTime" Offset="0" BitOffset="2" Text="Vorwarnzeit" Value="10" />
               </Union>
               <!-- the published ids UP-%TT%%CC%054 to UP-%TT%%CC%068 (send power, current and voltage, measurement in OFM-PowerSensor)
                    are not reused -->
@@ -136,6 +143,9 @@
               <ParameterRef Id="%AID%_UP-%TT%%CC%023_R-%TT%%CC%02301" RefId="%AID%_UP-%TT%%CC%023" />
               <ParameterRef Id="%AID%_UP-%TT%%CC%024_R-%TT%%CC%02401" RefId="%AID%_UP-%TT%%CC%024" />
               <ParameterRef Id="%AID%_UP-%TT%%CC%025_R-%TT%%CC%02501" RefId="%AID%_UP-%TT%%CC%025" />
+              <ParameterRef Id="%AID%_UP-%TT%%CC%069_R-%TT%%CC%06901" RefId="%AID%_UP-%TT%%CC%069" />
+              <ParameterRef Id="%AID%_UP-%TT%%CC%070_R-%TT%%CC%07001" RefId="%AID%_UP-%TT%%CC%070" />
+              <ParameterRef Id="%AID%_UP-%TT%%CC%071_R-%TT%%CC%07101" RefId="%AID%_UP-%TT%%CC%071" />
 
               <op:usePart name="SCENE" xpath="//Static/ParameterRefs/*" instanceFrom="1" instanceTo="8" />
               <ParameterRef Id="%AID%_P-%TT%%CC%051_R-%TT%%CC%05101" RefId="%AID%_P-%TT%%CC%051" />
@@ -654,21 +664,40 @@
                                   <ParameterRefRef RefId="%AID%_UP-%TT%%CC%021_R-%TT%%CC%02101" IndentLevel="1" />
                                   <ParameterRefRef RefId="%AID%_UP-%TT%%CC%022_R-%TT%%CC%02201" IndentLevel="1" />
 
-                                  <!-- Stair light blink pattern -->
-                                  <ParameterBlock Id="%AID%_PB-nnn" Name="StatusCyclic" Inline="true" Layout="Grid">
-                                    <Rows>
-                                      <Row Id="%AID%_PB-nnn_R-1" Name="Row1" />
-                                    </Rows>
-                                    <Columns>
-                                      <Column Id="%AID%_PB-nnn_C-1" Name="Col1" Width="1%" />
-                                      <Column Id="%AID%_PB-nnn_C-2" Name="Col2" Width="44%" />
-                                      <Column Id="%AID%_PB-nnn_C-3" Name="Col3" Width="15%" />
-                                      <Column Id="%AID%_PB-nnn_C-4" Name="Col4" Width="25%" />
-                                    </Columns>
-                                    <ParameterSeparator Id="%AID%_PS-nnn" Text=" Treppenlicht blinkt im Rhythmus&#10; (0 = nicht blinken)" Cell="1,2" />
-                                    <ParameterRefRef RefId="%AID%_UP-%TT%%CC%024_R-%TT%%CC%02401" Cell="1,3" />
-                                    <ParameterRefRef RefId="%AID%_UP-%TT%%CC%023_R-%TT%%CC%02301" Cell="1,4" />
-                                  </ParameterBlock>
+                                  <!-- Prewarning: switch off for the warning duration after the stair light time, then on again for the prewarning time -->
+                                  <ParameterRefRef RefId="%AID%_UP-%TT%%CC%069_R-%TT%%CC%06901" IndentLevel="1" />
+                                  <choose ParamRefId="%AID%_UP-%TT%%CC%069_R-%TT%%CC%06901">
+                                    <when test="1">
+                                      <ParameterBlock Id="%AID%_PB-nnn" Name="StairWarnDuration" Inline="true" Layout="Grid">
+                                        <Rows>
+                                          <Row Id="%AID%_PB-nnn_R-1" Name="Row1" />
+                                        </Rows>
+                                        <Columns>
+                                          <Column Id="%AID%_PB-nnn_C-1" Name="Col1" Width="1%" />
+                                          <Column Id="%AID%_PB-nnn_C-2" Name="Col2" Width="44%" />
+                                          <Column Id="%AID%_PB-nnn_C-3" Name="Col3" Width="15%" />
+                                          <Column Id="%AID%_PB-nnn_C-4" Name="Col4" Width="25%" />
+                                        </Columns>
+                                        <ParameterSeparator Id="%AID%_PS-nnn" Text="     Warndauer" Cell="1,2" />
+                                        <ParameterRefRef RefId="%AID%_UP-%TT%%CC%024_R-%TT%%CC%02401" Cell="1,3" />
+                                        <ParameterRefRef RefId="%AID%_UP-%TT%%CC%023_R-%TT%%CC%02301" Cell="1,4" />
+                                      </ParameterBlock>
+                                      <ParameterBlock Id="%AID%_PB-nnn" Name="StairPrewarnTime" Inline="true" Layout="Grid">
+                                        <Rows>
+                                          <Row Id="%AID%_PB-nnn_R-1" Name="Row1" />
+                                        </Rows>
+                                        <Columns>
+                                          <Column Id="%AID%_PB-nnn_C-1" Name="Col1" Width="1%" />
+                                          <Column Id="%AID%_PB-nnn_C-2" Name="Col2" Width="44%" />
+                                          <Column Id="%AID%_PB-nnn_C-3" Name="Col3" Width="15%" />
+                                          <Column Id="%AID%_PB-nnn_C-4" Name="Col4" Width="25%" />
+                                        </Columns>
+                                        <ParameterSeparator Id="%AID%_PS-nnn" Text="     Vorwarnzeit" Cell="1,2" />
+                                        <ParameterRefRef RefId="%AID%_UP-%TT%%CC%071_R-%TT%%CC%07101" Cell="1,3" />
+                                        <ParameterRefRef RefId="%AID%_UP-%TT%%CC%070_R-%TT%%CC%07001" Cell="1,4" />
+                                      </ParameterBlock>
+                                    </when>
+                                  </choose>
                                 </ParameterBlock>
                               </when>
                             </choose>
