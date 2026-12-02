@@ -86,8 +86,8 @@
                 <!-- 3 bits free -->
               </Union>
               <!-- the published ids UP-%TT%00005 to UP-%TT%00014 "Gesamtleistung senden"/"Gesamtstrom senden" (measurement, now in OFM-PowerSensor) are not reused -->
-              <Union SizeInBit="16">
-                <Memory CodeSegment="%AID%_RS-04-00000" Offset="17" BitOffset="0" />
+              <Union SizeInBit="8">
+                <Memory CodeSegment="%AID%_RS-04-00000" Offset="2" BitOffset="0" />
                 <Parameter Id="%AID%_UP-%TT%00015" Name="FrontControlInput" ParameterType="%AID%_PT-OnOffYesNo" Offset="0" BitOffset="0" Text="Frontbedienung aktivieren" Value="1" />
                 <Parameter Id="%AID%_UP-%TT%00016" Name="FrontControlOutput" ParameterType="%AID%_PT-OnOffYesNo" Offset="0" BitOffset="1" Text="LED-Ausgabe aktivieren" Value="1" />
                 <!-- 6 bits free -->

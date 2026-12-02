@@ -7,7 +7,7 @@
         <ApplicationProgram Id="%AID%" ProgramType="ApplicationProgram" MaskVersion="MV-07B0" Name="SWT" LoadProcedureStyle="MergedProcedure" PeiType="0" DefaultLanguage="de" DynamicTableManagement="false" Linkable="true" MinEtsVersion="4.0" ApplicationNumber="0" ApplicationVersion="0" ReplacesVersions="0">
           <op:partParams name="SCENE">
             <!-- this ist just for documentation reasons, as an example for the caller -->
-            <op:param name="%ParamOffset%" value="58" />
+            <op:param name="%ParamOffset%" value="21" />
             <op:param name="%Sl%" value="A" /> <!-- Scene letter -->
             <op:param name="%PPP%" value="26" />
           </op:partParams>

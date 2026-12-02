@@ -6,7 +6,7 @@
       <ApplicationPrograms>
         <ApplicationProgram Id="%AID%" ProgramType="ApplicationProgram" MaskVersion="MV-07B0" Name="SWT" LoadProcedureStyle="MergedProcedure" PeiType="0" DefaultLanguage="de" DynamicTableManagement="false" Linkable="true" MinEtsVersion="4.0" ApplicationNumber="0" ApplicationVersion="0" ReplacesVersions="0">
           <op:part href="SwitchActuatorModule.parts.xml" name="SCENE" instances="8">
-            <op:param name="%ParamOffset%" value="58" increment="2" /> <!-- TODO -->
+            <op:param name="%ParamOffset%" value="21" increment="2" /> <!-- bytes 21-36 -->
             <op:param name="%Sl%" value="0" asLetter="true" increment="1" />
             <op:param name="%PPP%" value="26" increment="3" digits="3" />
           </op:part>
