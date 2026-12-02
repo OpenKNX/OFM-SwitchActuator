@@ -35,6 +35,9 @@ class SwitchActuatorChannel : public OpenKNX::Channel
     StairPhase stairPhase = STAIR_IDLE;
     uint32_t stairTimer = 0;
 
+    // switched off by protectionOff(true), switch on again with reactivate(); any switching in the meantime clears it
+    bool _reactivatePending = false;
+
     // interlock ("Verriegelung"): never both channels of a pair on. Switching on switches the other channel off first and
     // waits for the pause ("Umschaltpause") since it was switched off, the last command wins
     bool _interlockPending = false;  // switch on as soon as the pause has passed
@@ -87,6 +90,11 @@ class SwitchActuatorChannel : public OpenKNX::Channel
     // set only the relay output (stair light prewarning), status unchanged
     void setOutput(bool on, bool operationMode);
 
+    // protective switch off (overtemperature, load switch off of OFM-PowerSensor): ignores lock, delays and stair light;
+    // reactivate: remember a channel that was on, reactivate() switches it on again (overtemperature "Kanäle reaktivieren")
+    void protectionOff(bool reactivate = false);
+    // switch on again after a protective switch off, unless the channel was switched in the meantime
+    void reactivate();
     void savePower();
     bool restorePower();
 

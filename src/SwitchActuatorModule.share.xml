@@ -83,9 +83,30 @@
                   <Enumeration Text="Entsperren" Value="3" Id="%ENID%" />
                 </TypeRestriction>
               </ParameterType>
-              <!-- device temperature -->
+              <!-- temperature monitoring -->
+              <ParameterType Id="%AID%_PT-TemperatureThreshold" Name="TemperatureThreshold">
+                <TypeNumber SizeInBit="8" Type="unsignedInt" minInclusive="40" maxInclusive="120" />
+              </ParameterType>
               <ParameterType Id="%AID%_PT-MinimumChangeTemperature" Name="MinimumChangeTemperature">
                 <TypeNumber SizeInBit="8" Type="unsignedInt" minInclusive="0" maxInclusive="20" />
+              </ParameterType>
+              <ParameterType Id="%AID%_PT-TemperatureLock" Name="TemperatureLock">
+                <TypeNumber SizeInBit="8" Type="unsignedInt" minInclusive="20" maxInclusive="120" />
+              </ParameterType>
+              <ParameterType Id="%AID%_PT-TemperatureHysteresis" Name="TemperatureHysteresis">
+                <TypeNumber SizeInBit="8" Type="unsignedInt" minInclusive="1" maxInclusive="20" />
+              </ParameterType>
+              <ParameterType Id="%AID%_PT-SWATempSwitchOff" Name="SWATempSwitchOff">
+                <TypeRestriction Base="Value" SizeInBit="1">
+                  <Enumeration Text="keine Aktion" Value="0" Id="%ENID%" />
+                  <Enumeration Text="Kanäle abschalten" Value="1" Id="%ENID%" />
+                </TypeRestriction>
+              </ParameterType>
+              <ParameterType Id="%AID%_PT-SWATempReactivate" Name="SWATempReactivate">
+                <TypeRestriction Base="Value" SizeInBit="1">
+                  <Enumeration Text="keine Aktion" Value="0" Id="%ENID%" />
+                  <Enumeration Text="Kanäle reaktivieren" Value="1" Id="%ENID%" />
+                </TypeRestriction>
               </ParameterType>
               <!-- coupling of a channel ("Kanalkopplung"): kind chosen in the channel -->
               <ParameterType Id="%AID%_PT-SWACouplingType" Name="SWACouplingType">
@@ -168,10 +189,26 @@
                 <Parameter Id="%AID%_UP-%TT%00016" Name="FrontControlOutput" ParameterType="%AID%_PT-OnOffYesNo" Offset="0" BitOffset="1" Text="LED-Ausgabe aktivieren" Value="1" />
                 <!-- 6 bits free -->
               </Union>
-              <!-- temperature: send (only visible with HardwareVariantHasTemperature) -->
+              <!-- overtemperature: hysteresis, cyclic alarm and reactivation -->
+              <Union SizeInBit="32">
+                <Memory CodeSegment="%AID%_RS-04-00000" Offset="10" BitOffset="0" />
+                <Parameter Id="%AID%_UP-%TT%00031" Name="TempMonitorHysteresis" ParameterType="%AID%_PT-TemperatureHysteresis" Offset="0" BitOffset="0" Text="Hysterese zum Entwarnen" Value="5" SuffixText="K" />
+                <Parameter Id="%AID%_UP-%TT%00032" Name="TempMonitorCyclicBase" ParameterType="%AID%_PT-DelayBase" Offset="1" BitOffset="0" Text="Zeitbasis" Value="0" />
+                <Parameter Id="%AID%_UP-%TT%00033" Name="TempMonitorCyclicTime" ParameterType="%AID%_PT-DelayTime" Offset="1" BitOffset="2" Text="Zeit" Value="0" />
+                <Parameter Id="%AID%_UP-%TT%00034" Name="TempMonitorLockThreshold" ParameterType="%AID%_PT-TemperatureLock" Offset="3" BitOffset="0" Text="Sperre bis Unterschreiten von" Value="65" SuffixText="°C" />
+              </Union>
+              <!-- temperature: send and monitoring (only visible with HardwareVariantHasTemperature) -->
               <Union SizeInBit="56">
                 <Memory CodeSegment="%AID%_RS-04-00000" Offset="3" BitOffset="0" />
+                <Parameter Id="%AID%_UP-%TT%00020" Name="TempMonitorActive" ParameterType="%AID%_PT-OnOffYesNo" Offset="0" BitOffset="0" Text="Überwachung Temperaturüberschreitung" Value="0" />
                 <Parameter Id="%AID%_UP-%TT%00021" Name="TempSend" ParameterType="%AID%_PT-OnOffYesNo" Offset="0" BitOffset="1" Text="Temperatur senden" Value="0" />
+                <Parameter Id="%AID%_UP-%TT%00028" Name="TempMonitorSwitchOff" ParameterType="%AID%_PT-SWATempSwitchOff" Offset="0" BitOffset="2" Text="Kanäle abschalten" Value="0" />
+                <Parameter Id="%AID%_UP-%TT%00029" Name="TempMonitorAlarmSend" ParameterType="%AID%_PT-OnOffYesNo" Offset="0" BitOffset="3" Text="Alarm senden" Value="0" />
+                <Parameter Id="%AID%_UP-%TT%00030" Name="TempMonitorReactivate" ParameterType="%AID%_PT-SWATempReactivate" Offset="0" BitOffset="4" Text="Kanäle reaktivieren" Value="0" />
+                <!-- 3 bits free -->
+                <Parameter Id="%AID%_UP-%TT%00022" Name="TempMonitorThreshold" ParameterType="%AID%_PT-TemperatureThreshold" Offset="1" BitOffset="0" Text="Wert für Temperaturüberwachung" Value="75" SuffixText="°C" />
+                <Parameter Id="%AID%_UP-%TT%00023" Name="TempMonitorDelayBase" ParameterType="%AID%_PT-DelayBase" Offset="2" BitOffset="0" Text="Zeitbasis" Value="0" />
+                <Parameter Id="%AID%_UP-%TT%00024" Name="TempMonitorDelayTime" ParameterType="%AID%_PT-DelayTime" Offset="2" BitOffset="2" Text="Zeit" Value="10" />
                 <Parameter Id="%AID%_UP-%TT%00025" Name="TempSendMinChange" ParameterType="%AID%_PT-MinimumChangeTemperature" Offset="4" BitOffset="0" Text="Bei Änderung senden ab" Value="1" SuffixText="K" />
                 <Parameter Id="%AID%_UP-%TT%00026" Name="TempSendCyclicBase" ParameterType="%AID%_PT-DelayBase" Offset="5" BitOffset="0" Text="Zeitbasis" Value="1" />
                 <Parameter Id="%AID%_UP-%TT%00027" Name="TempSendCyclicTime" ParameterType="%AID%_PT-DelayTime" Offset="5" BitOffset="2" Text="Zeit" Value="0" />
@@ -189,20 +226,33 @@
               <ParameterRef Id="%AID%_P-%TT%00017_R-%TT%0001701" RefId="%AID%_P-%TT%00017" />
               <ParameterRef Id="%AID%_P-%TT%00018_R-%TT%0001801" RefId="%AID%_P-%TT%00018" />
               <ParameterRef Id="%AID%_P-%TT%00019_R-%TT%0001901" RefId="%AID%_P-%TT%00019" />
+              <ParameterRef Id="%AID%_UP-%TT%00020_R-%TT%0002001" RefId="%AID%_UP-%TT%00020" />
               <ParameterRef Id="%AID%_UP-%TT%00021_R-%TT%0002101" RefId="%AID%_UP-%TT%00021" />
+              <ParameterRef Id="%AID%_UP-%TT%00022_R-%TT%0002201" RefId="%AID%_UP-%TT%00022" />
+              <ParameterRef Id="%AID%_UP-%TT%00023_R-%TT%0002301" RefId="%AID%_UP-%TT%00023" />
+              <ParameterRef Id="%AID%_UP-%TT%00024_R-%TT%0002401" RefId="%AID%_UP-%TT%00024" />
               <ParameterRef Id="%AID%_UP-%TT%00025_R-%TT%0002501" RefId="%AID%_UP-%TT%00025" />
               <ParameterRef Id="%AID%_UP-%TT%00026_R-%TT%0002601" RefId="%AID%_UP-%TT%00026" />
               <ParameterRef Id="%AID%_UP-%TT%00027_R-%TT%0002701" RefId="%AID%_UP-%TT%00027" />
+              <ParameterRef Id="%AID%_UP-%TT%00028_R-%TT%0002801" RefId="%AID%_UP-%TT%00028" />
+              <ParameterRef Id="%AID%_UP-%TT%00029_R-%TT%0002901" RefId="%AID%_UP-%TT%00029" />
+              <ParameterRef Id="%AID%_UP-%TT%00030_R-%TT%0003001" RefId="%AID%_UP-%TT%00030" />
+              <ParameterRef Id="%AID%_UP-%TT%00031_R-%TT%0003101" RefId="%AID%_UP-%TT%00031" />
+              <ParameterRef Id="%AID%_UP-%TT%00032_R-%TT%0003201" RefId="%AID%_UP-%TT%00032" />
+              <ParameterRef Id="%AID%_UP-%TT%00033_R-%TT%0003301" RefId="%AID%_UP-%TT%00033" />
+              <ParameterRef Id="%AID%_UP-%TT%00034_R-%TT%0003401" RefId="%AID%_UP-%TT%00034" />
             </ParameterRefs>
             <ComObjectTable>
               <ComObject Id="%AID%_O-%TT%00001" Name="CentralFunction" Number="0" ObjectSize="1 Bit" Text="SA: Zentralfunktion" FunctionText="SA: Eingang, Schalten" ReadFlag="Disabled" WriteFlag="Enabled" CommunicationFlag="Enabled" TransmitFlag="Disabled" UpdateFlag="Disabled" ReadOnInitFlag="Disabled" DatapointType="DPST-1-1" />
               <!-- O-%TT%00002 "Gesamtleistung" and O-%TT%00003 "Gesamtstrom" (published, measurement in OFM-PowerSensor): do not reuse
                    the ids -->
               <ComObject Id="%AID%_O-%TT%00004" Name="Temperature" Number="1" ObjectSize="2 Bytes" Text="SA: Gerätetemperatur" FunctionText="SA: Ausgang, °C" ReadFlag="Enabled" WriteFlag="Disabled" CommunicationFlag="Enabled" TransmitFlag="Enabled" UpdateFlag="Disabled" ReadOnInitFlag="Disabled" DatapointType="DPST-9-1" />
+              <ComObject Id="%AID%_O-%TT%00005" Name="TemperatureAlarm" Number="2" ObjectSize="1 Bit" Text="SA: Übertemperatur" FunctionText="SA: Ausgang, Alarm" ReadFlag="Enabled" WriteFlag="Disabled" CommunicationFlag="Enabled" TransmitFlag="Enabled" UpdateFlag="Disabled" ReadOnInitFlag="Disabled" DatapointType="DPST-1-5" />
             </ComObjectTable>
             <ComObjectRefs>
               <ComObjectRef Id="%AID%_O-%TT%00001_R-%TT%0000101" RefId="%AID%_O-%TT%00001" />
               <ComObjectRef Id="%AID%_O-%TT%00004_R-%TT%0000401" RefId="%AID%_O-%TT%00004" />
+              <ComObjectRef Id="%AID%_O-%TT%00005_R-%TT%0000501" RefId="%AID%_O-%TT%00005" />
             </ComObjectRefs>
             <!-- synchronous switching and interlock: one central calculation for all channels (see SwitchActuatorModule.script.js).
                  ETS (tested): it does not run calculations that share a parameter, so every parameter is used here only;
@@ -230,7 +280,29 @@
                   <op:include href="SwitchActuatorModule.templ.xml" xpath="//Dynamic/ChannelIndependentBlock/ParameterBlock[@Name='RelationResetR']/*" type="template" prefix="SWA" IsInner="true" />
                 </RParameters>
               </ParameterCalculation>
+              <!-- temperature monitoring: keeps the (possibly hidden) lock value below the threshold, so activating
+                   "Kanäle abschalten" or changing the threshold never leaves an invalid value (only LR, see above) -->
+              <ParameterCalculation Id="%AID%_PC-%TT%00002" Language="JavaScript" Name="SWA_TempLock" LRTransformationFunc="SWA_TempLockLR" RLTransformationFunc="BASE_Nop">
+                <LParameters>
+                  <ParameterRefRef RefId="%AID%_UP-%TT%00022_R-%TT%0002201" AliasName="Threshold" />
+                  <ParameterRefRef RefId="%AID%_UP-%TT%00028_R-%TT%0002801" AliasName="SwitchOff" />
+                </LParameters>
+                <RParameters>
+                  <ParameterRefRef RefId="%AID%_UP-%TT%00034_R-%TT%0003401" AliasName="Lock" />
+                </RParameters>
+              </ParameterCalculation>
             </ParameterCalculations>
+            <!-- temperature monitoring: the lock value must be below the threshold, only reported while "Kanäle abschalten" is active,
+                 otherwise SWA_TempLock corrects the value -->
+            <ParameterValidations>
+              <ParameterValidation Id="%AID%_PV-%TT%00001" Name="TempLockBelowThreshold" ValidationFunc="SWA_checkTempLock">
+                <Parameters>
+                  <ParameterRefRef RefId="%AID%_UP-%TT%00022_R-%TT%0002201" AliasName="Threshold" />
+                  <ParameterRefRef RefId="%AID%_UP-%TT%00028_R-%TT%0002801" AliasName="SwitchOff" />
+                  <ParameterRefRef RefId="%AID%_UP-%TT%00034_R-%TT%0003401" AliasName="Lock" />
+                </Parameters>
+              </ParameterValidation>
+            </ParameterValidations>
             <Script>
               <op:include href="SwitchActuatorModule.script.js" type="script" />
             </Script>
@@ -316,6 +388,62 @@
                           <ParameterRefRef RefId="%AID%_UP-%TT%00026_R-%TT%0002601" Cell="1,4" />
                         </ParameterBlock>
                         <ComObjectRefRef RefId="%AID%_O-%TT%00004_R-%TT%0000401" />
+                      </when>
+                    </choose>
+                    <!-- overtemperature, same layout as the load monitoring of a channel (all fields on one level) -->
+                    <ParameterRefRef RefId="%AID%_UP-%TT%00020_R-%TT%0002001" IndentLevel="1" HelpContext="SWA-Temperaturueberwachung" />
+                    <choose ParamRefId="%AID%_UP-%TT%00020_R-%TT%0002001">
+                      <when test="1">
+                        <ParameterRefRef RefId="%AID%_UP-%TT%00022_R-%TT%0002201" IndentLevel="1" HelpContext="SWA-Temperatur-Grenzwert" />
+                        <ParameterBlock Id="%AID%_PB-nnn" Name="TempMonitorDelay" Inline="true" Layout="Grid" HelpContext="SWA-Temperatur-Verzoegerung">
+                          <Rows>
+                            <Row Id="%AID%_PB-nnn_R-1" Name="Row1" />
+                          </Rows>
+                          <Columns>
+                            <Column Id="%AID%_PB-nnn_C-1" Name="Col1" Width="1%" />
+                            <Column Id="%AID%_PB-nnn_C-2" Name="Col2" Width="44%" />
+                            <Column Id="%AID%_PB-nnn_C-3" Name="Col3" Width="15%" />
+                            <Column Id="%AID%_PB-nnn_C-4" Name="Col4" Width="20%" />
+                          </Columns>
+                          <ParameterSeparator Id="%AID%_PS-nnn" Text=" Verzögerung" Cell="1,2" />
+                          <ParameterRefRef RefId="%AID%_UP-%TT%00024_R-%TT%0002401" Cell="1,3" />
+                          <ParameterRefRef RefId="%AID%_UP-%TT%00023_R-%TT%0002301" Cell="1,4" />
+                        </ParameterBlock>
+                        <ParameterRefRef RefId="%AID%_UP-%TT%00028_R-%TT%0002801" IndentLevel="1" HelpContext="SWA-Temperatur-Kanaele-abschalten" />
+                        <!-- switching on is blocked until the temperature falls below this value -->
+                        <choose ParamRefId="%AID%_UP-%TT%00028_R-%TT%0002801">
+                          <when test="1">
+                            <ParameterRefRef RefId="%AID%_UP-%TT%00034_R-%TT%0003401" IndentLevel="1" HelpContext="SWA-Temperatur-Sperre" />
+                          </when>
+                        </choose>
+                        <ParameterRefRef RefId="%AID%_UP-%TT%00029_R-%TT%0002901" IndentLevel="1" HelpContext="SWA-Temperatur-Alarm-senden" />
+                        <!-- the hysteresis only affects the alarm -->
+                        <choose ParamRefId="%AID%_UP-%TT%00029_R-%TT%0002901">
+                          <when test="1">
+                            <ParameterRefRef RefId="%AID%_UP-%TT%00031_R-%TT%0003101" IndentLevel="1" HelpContext="SWA-Temperatur-Hysterese" />
+                            <ParameterBlock Id="%AID%_PB-nnn" Name="TempMonitorCyclic" Inline="true" Layout="Grid" HelpContext="SWA-Temperatur-Alarm-zyklisch-senden">
+                              <Rows>
+                                <Row Id="%AID%_PB-nnn_R-1" Name="Row1" />
+                              </Rows>
+                              <Columns>
+                                <Column Id="%AID%_PB-nnn_C-1" Name="Col1" Width="1%" />
+                                <Column Id="%AID%_PB-nnn_C-2" Name="Col2" Width="44%" />
+                                <Column Id="%AID%_PB-nnn_C-3" Name="Col3" Width="15%" />
+                                <Column Id="%AID%_PB-nnn_C-4" Name="Col4" Width="20%" />
+                              </Columns>
+                              <ParameterSeparator Id="%AID%_PS-nnn" Text=" Überschreiten zyklisch senden&#10; (0 = nicht senden)" Cell="1,2" />
+                              <ParameterRefRef RefId="%AID%_UP-%TT%00033_R-%TT%0003301" Cell="1,3" />
+                              <ParameterRefRef RefId="%AID%_UP-%TT%00032_R-%TT%0003201" Cell="1,4" />
+                            </ParameterBlock>
+                            <ComObjectRefRef RefId="%AID%_O-%TT%00005_R-%TT%0000501" />
+                          </when>
+                        </choose>
+                        <!-- switch the channels on again at the end of the alarm, only if they are switched off -->
+                        <choose ParamRefId="%AID%_UP-%TT%00028_R-%TT%0002801">
+                          <when test="1">
+                            <ParameterRefRef RefId="%AID%_UP-%TT%00030_R-%TT%0003001" IndentLevel="1" HelpContext="SWA-Temperatur-Kanaele-reaktivieren" />
+                          </when>
+                        </choose>
                       </when>
                     </choose>
                   </when>

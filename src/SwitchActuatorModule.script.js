@@ -191,6 +191,24 @@ function SWA_RelationSet(output, name, value) {
     }
 }
 
+// temperature monitoring: the lock ("Sperre bis Unterschreiten von") must be below the threshold.
+// Reported only while "Kanäle abschalten" is active (the lock is visible then). Activating "Kanäle abschalten" itself
+// is never rejected, SWA_TempLockLR has corrected the lock value then.
+function SWA_checkTempLock(input, changed, prevValue, context) {
+    if (Number(input.SwitchOff) != 1 || changed == "SwitchOff")
+        return true;
+    if (Number(input.Lock) >= Number(input.Threshold))
+        return "Der Wert für die Sperre muss unter dem Wert für die Temperaturüberwachung liegen.";
+    return true;
+}
+
+// lock value at or above the threshold: set it 10 K below the threshold (at least the minimum of 20 °C)
+function SWA_TempLockLR(input, output, context) {
+    var threshold = Number(input.Threshold);
+    if (Number(output.Lock) >= threshold)
+        output.Lock = Math.max(20, threshold - 10);
+}
+
 function SWA_loadLearnedScenes(device, online, progress, context) {
     var parPersonName = device.getParameterByName("FINACT_PersonName");
     var parPersonFinger = device.getParameterByName("FINACT_PersonFinger");

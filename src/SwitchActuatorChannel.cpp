@@ -642,6 +642,15 @@ void SwitchActuatorChannel::doSwitchInternal(bool active, bool syncSwitch)
 
     if (active)
     {
+        // no switching on while the device is too hot
+        if (openknxSwitchActuatorModule.isOverTemperature())
+        {
+            logInfoP("Overtemperature, channel is not switched on");
+            stairPhase = STAIR_IDLE;
+            sendStatus(isRelayActive());
+            return;
+        }
+
         // interlock: the other channel goes off first, this one goes on after the pause (loop)
         SwitchActuatorChannel *partner = interlockPartner();
         if (partner != nullptr)
@@ -666,6 +675,10 @@ void SwitchActuatorChannel::doSwitchInternal(bool active, bool syncSwitch)
             _interlockPending = false;
         }
     }
+
+    // switched in the meantime (e.g. switched off manually): no reactivation after an overtemperature
+    // (protectionOff sets it again after its own switch off)
+    _reactivatePending = false;
 
     // invert in case of operation mode is opening contact
     const bool operationMode = ParamSWA_ChOperationMode;
@@ -760,6 +773,51 @@ void SwitchActuatorChannel::loop()
         openknx.gpio.digitalWrite(RELAY_STATUS_PINS[_channelIndex], isRelayActive() ? OPENKNX_SWA_STATUS_ACTIVE_ON : !OPENKNX_SWA_STATUS_ACTIVE_ON);
 #endif
 #endif
+}
+
+void SwitchActuatorChannel::protectionOff(bool reactivate)
+{
+    // a synchronous channel is switched off together with its group by the main channel
+    if (isFollower())
+    {
+        const int8_t main = mainChannelIndex();
+        SwitchActuatorChannel *mainChannel = main >= 0 ? openknxSwitchActuatorModule.getChannel(main) : nullptr;
+        if (mainChannel != nullptr)
+            mainChannel->protectionOff(reactivate);
+        return;
+    }
+
+    turnOnDelayTimer = 0;
+    turnOffDelayTimer = 0;
+    stairPhase = STAIR_IDLE;
+
+    // this relay and all relays synchronous to it; only a channel that was on is reactivated
+    // (a second call, e.g. for a synchronous channel, keeps the pending reactivation)
+    if (isRelayActive())
+    {
+        doSwitchInternal(false);
+        _reactivatePending = reactivate;
+    }
+}
+
+void SwitchActuatorChannel::reactivate()
+{
+    if (!_reactivatePending)
+        return;
+
+    _reactivatePending = false;
+
+    // a locked channel is not switched, it is on after the unlock (like a switch command during the lock)
+    if (KoSWA_ChLockStatus.value(DPT_Switch))
+    {
+        logInfoP("Reactivate after overtemperature: channel is locked, on after unlock");
+        statusDuringLock = true;
+        return;
+    }
+
+    logInfoP("Reactivate after overtemperature");
+    // like restoring after a restart: switch on delay, stair light starts again, synchronous channels follow
+    restoreState(true);
 }
 
 void SwitchActuatorChannel::testRelay(bool active)

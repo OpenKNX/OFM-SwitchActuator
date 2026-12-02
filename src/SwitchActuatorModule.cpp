@@ -66,6 +66,9 @@ void SwitchActuatorModule::setup(bool configured)
         logDebugP("Temperature sensor %s", _temperatureSensor->name());
         _temperatureSensor->init();
     }
+
+    if (configured)
+        KoSWA_TemperatureAlarm.valueNoSend(false, DPT_Alarm);
 }
 
 void SwitchActuatorModule::processTemperature()
@@ -77,7 +80,8 @@ void SwitchActuatorModule::processTemperature()
 
     if (!_temperatureSensor->ready())
     {
-        // no valid value (sensor shorted or open)
+        // no valid value (sensor shorted or open): no monitoring, an active alarm stays
+        _overTemperatureTimer = 0;
         return;
     }
 
@@ -108,6 +112,98 @@ void SwitchActuatorModule::processTemperature()
     {
         KoSWA_Temperature.valueNoSend(temperature, DPT_Value_Temp);
     }
+
+    // overtemperature:
+    // the threshold is reached longer than the delay -> alarm, optionally all relays off (switching on is blocked).
+    // The alarm ends below threshold - hysteresis. The switch-off (lock) ends below the lock value ("Sperre"),
+    // with "Kanäle reaktivieren" the relays are switched on again then.
+    if (!ParamSWA_TempMonitorActive)
+        return;
+
+    const float threshold = ParamSWA_TempMonitorThreshold;
+    const uint8_t channelCount = MIN(ParamSWA_VisibleChannels, OPENKNX_SWA_CHANNEL_COUNT);
+
+    if (_overTemperature)
+    {
+        if (temperature <= threshold - ParamSWA_TempMonitorHysteresis)
+        {
+            logInfoP("Temperature %.1f C, overtemperature alarm ended", temperature);
+            _overTemperature = false;
+            setTemperatureAlarm(false);
+        }
+        // resend the active alarm cyclically
+        else if (ParamSWA_TempMonitorAlarmSend && ParamSWA_TempMonitorCyclicTimeMS > 0 && delayCheck(_overTemperatureCyclicTimer, ParamSWA_TempMonitorCyclicTimeMS))
+        {
+            KoSWA_TemperatureAlarm.value(true, DPT_Alarm);
+            _overTemperatureCyclicTimer = delayTimerInit();
+        }
+    }
+
+    if (_overTemperatureSwitchedOff)
+    {
+        // a lock value above the threshold is limited to the threshold
+        const float lockThreshold = MIN((float)ParamSWA_TempMonitorLockThreshold, threshold);
+        const bool reactivate = ParamSWA_TempMonitorReactivate;
+        if (temperature < lockThreshold)
+        {
+            logInfoP("Temperature %.1f C, switch-off ended%s", temperature, reactivate ? ", reactivate relays" : "");
+            _overTemperatureSwitchedOff = false;
+            if (reactivate)
+                for (uint8_t i = 0; i < channelCount; i++)
+                    channel[i]->reactivate();
+        }
+    }
+
+    // nothing left to trigger
+    const bool switchOff = ParamSWA_TempMonitorSwitchOff;
+    if (_overTemperature && (!switchOff || _overTemperatureSwitchedOff))
+    {
+        _overTemperatureTimer = 0;
+        return;
+    }
+
+    if (temperature < threshold)
+    {
+        _overTemperatureTimer = 0;
+        return;
+    }
+
+    if (_overTemperatureTimer == 0)
+    {
+        _overTemperatureTimer = delayTimerInit();
+        return;
+    }
+
+    if (!delayCheck(_overTemperatureTimer, ParamSWA_TempMonitorDelayTimeMS))
+        return;
+
+    logErrorP("Overtemperature %.1f C (>= %.0f C)%s", temperature, threshold, switchOff ? ", switch off all relays" : "");
+    _overTemperatureTimer = 0;
+    if (!_overTemperature)
+    {
+        _overTemperature = true;
+        setTemperatureAlarm(true);
+    }
+    if (switchOff && !_overTemperatureSwitchedOff)
+    {
+        _overTemperatureSwitchedOff = true;
+        for (uint8_t i = 0; i < channelCount; i++)
+            channel[i]->protectionOff(ParamSWA_TempMonitorReactivate);
+    }
+}
+
+void SwitchActuatorModule::setTemperatureAlarm(bool alarm)
+{
+    _overTemperatureCyclicTimer = delayTimerInit();
+    if (ParamSWA_TempMonitorAlarmSend)
+        KoSWA_TemperatureAlarm.value(alarm, DPT_Alarm);
+    else
+        KoSWA_TemperatureAlarm.valueNoSend(alarm, DPT_Alarm);
+}
+
+bool SwitchActuatorModule::isOverTemperature()
+{
+    return _overTemperatureSwitchedOff;
 }
 
 void SwitchActuatorModule::loop()

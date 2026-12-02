@@ -41,6 +41,9 @@ class SwitchActuatorModule : public OpenKNX::Module
     SwitchActuatorChannel *getChannel(uint8_t channelIndex);
     uint8_t visibleChannelCount();
 
+    // overtemperature with "Kanäle abschalten" is active: relays must not be switched on
+    bool isOverTemperature();
+
     // interlock ("Verriegelung"): index of the channel interlocked with this channel, -1 if none or not valid
     int8_t interlockPartner(uint8_t channelIndex);
     // interlock: pause between switching off one channel and switching on the other one (setting of the owner channel)
@@ -63,6 +66,7 @@ class SwitchActuatorModule : public OpenKNX::Module
   private:
     void testSwitchRelay(uint8_t channelIndex, bool active);
     void processTemperature();
+    void setTemperatureAlarm(bool alarm);
 
     SwitchActuatorChannel *channel[OPENKNX_SWA_CHANNEL_COUNT];
 
@@ -73,6 +77,10 @@ class SwitchActuatorModule : public OpenKNX::Module
 
     // device temperature (optional, see SwaDrivers.h)
     SwaTemperatureSensor *_temperatureSensor = nullptr;
+    bool _overTemperature = false;            // alarm active, ends with the hysteresis
+    bool _overTemperatureSwitchedOff = false; // relays switched off and blocked, ends below the lock value
+    uint32_t _overTemperatureTimer = 0;       // delay until the monitoring triggers
+    uint32_t _overTemperatureCyclicTimer = 0; // cyclic resend of the alarm
     bool _temperaturePrimed = false;
     float _temperatureLastSent = 0.0f;
     uint32_t _temperatureCyclicTimer = 0;
