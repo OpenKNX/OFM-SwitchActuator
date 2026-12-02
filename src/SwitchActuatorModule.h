@@ -9,14 +9,12 @@
 #define OPENKNX_LEDFUNC_SWA_STATUS 800
 #define OPENKNX_LEDFUNC_SWA_CHANNEL_STATUS (OPENKNX_LEDFUNC_SWA_STATUS + _channelIndex + 1)
 
-#ifdef OPENKNX_SWA_SET_PINS
-  const uint16_t RELAY_SET_PINS[OPENKNX_SWA_CHANNEL_COUNT] = {OPENKNX_SWA_SET_PINS};
-  const uint16_t RELAY_RESET_PINS[OPENKNX_SWA_CHANNEL_COUNT] = {OPENKNX_SWA_RESET_PINS};
-#else
-  const uint16_t RELAY_SET_PINS[OPENKNX_SWA_CHANNEL_COUNT] = {};
-  const uint16_t RELAY_RESET_PINS[OPENKNX_SWA_CHANNEL_COUNT] = {};
-#endif
-
+// Relay hardware is handled by drivers, see SwaDrivers.h. The power measurement is a module of
+// its own (OFM-PowerSensor), there is no C++ interface to it. Operating hours
+// counters are in OFM-Meter.
+// OPENKNX_SWA_MONOSTABLE: relays are driven by a single, permanently active pin
+// (OPENKNX_SWA_SET_PINS). OPENKNX_SWA_RESET_PINS, OPENKNX_SWA_RESET_ACTIVE_ON and
+// OPENKNX_SWA_BISTABLE_IMPULSE_LENGTH are not needed then.
 
 #ifdef OPENKNX_SWA_STATUS_PINS
 const uint16_t RELAY_STATUS_PINS[OPENKNX_SWA_CHANNEL_COUNT] = {OPENKNX_SWA_STATUS_PINS};
@@ -54,6 +52,8 @@ class SwitchActuatorModule : public OpenKNX::Module
     void runTestMode();
 
   private:
+    void testSwitchRelay(uint8_t channelIndex, bool active);
+
     SwitchActuatorChannel *channel[OPENKNX_SWA_CHANNEL_COUNT];
 };
 

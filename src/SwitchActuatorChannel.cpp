@@ -1,12 +1,16 @@
 #include "SwitchActuatorChannel.h"
 #include "SwitchActuatorModule.h"
 
-SwitchActuatorChannel::SwitchActuatorChannel(uint8_t iChannelNumber/*, SwitchActuatorModule* switchActuatorModulePtr*/)
+SwitchActuatorChannel::SwitchActuatorChannel(uint8_t iChannelNumber, SwaRelayDriver *relay)
+    : _relay(relay)
 {
     _channelIndex = iChannelNumber;
 }
 
-SwitchActuatorChannel::~SwitchActuatorChannel() {}
+SwitchActuatorChannel::~SwitchActuatorChannel()
+{
+    delete _relay;
+}
 
 void SwitchActuatorChannel::processInputKo(GroupObject &ko)
 {
@@ -326,9 +330,9 @@ void SwitchActuatorChannel::doSwitchInternal(bool active, bool syncSwitch)
         return;
     }
 
-    if (_channelIndex >= OPENKNX_SWA_CHANNEL_COUNT)
+    if (_relay == nullptr)
     {
-        logErrorP("Channel index %u is too high for hardware channel count %u", _channelIndex, OPENKNX_SWA_CHANNEL_COUNT);
+        logErrorP("No relay driver for channel index %u (hardware channel count %u)", _channelIndex, OPENKNX_SWA_CHANNEL_COUNT);
         return;
     }
 
@@ -344,22 +348,10 @@ void SwitchActuatorChannel::doSwitchInternal(bool active, bool syncSwitch)
         return;
     }
 
-    // ensure both coils are off first
-    relaisOff();
-
     // invert in case of operation mode is opening contact
-    bool activeSet = ParamSWA_ChOperationMode ? !active : active;
-    if (activeSet)
-    {
-        logDebugP("Write relay state activeSet=%u to GPIO %u with value %u", activeSet, RELAY_SET_PINS[_channelIndex], OPENKNX_SWA_SET_ACTIVE_ON);
-        openknx.gpio.digitalWrite(RELAY_SET_PINS[_channelIndex], OPENKNX_SWA_SET_ACTIVE_ON);
-    }
-    else
-    {
-        logDebugP("Write relay state activeSet=%u to GPIO %u with value %u", activeSet, RELAY_RESET_PINS[_channelIndex], OPENKNX_SWA_RESET_ACTIVE_ON);
-        openknx.gpio.digitalWrite(RELAY_RESET_PINS[_channelIndex], OPENKNX_SWA_RESET_ACTIVE_ON);
-    }
-    relayBistableImpulsTimer = delayTimerInit();
+    const bool operationMode = ParamSWA_ChOperationMode;
+    logDebugP("Switch %s relay (active=%u, operation mode %u)", _relay->name(), active, operationMode);
+    writeOutput(active, operationMode);
 
     logDebugP("Set channel status %u", active);
     KoSWA_ChStatus.value(active, DPT_Switch);
@@ -395,11 +387,9 @@ void SwitchActuatorChannel::doSwitchInternal(bool active, bool syncSwitch)
 void SwitchActuatorChannel::setup(bool configured)
 {
 #if OPENKNX_SWA_CHANNEL_COUNT > 0
-    openknx.gpio.pinMode(RELAY_SET_PINS[_channelIndex], OUTPUT, true, !OPENKNX_SWA_SET_ACTIVE_ON);
-    openknx.gpio.pinMode(RELAY_RESET_PINS[_channelIndex], OUTPUT, true, !OPENKNX_SWA_RESET_ACTIVE_ON);
-
-    // set it again the standard way, just in case
-    relaisOff();
+    // always bring hardware into a defined state
+    if (_relay != nullptr)
+        _relay->init();
 
     if (configured)
     {
@@ -412,11 +402,8 @@ void SwitchActuatorChannel::setup(bool configured)
 void SwitchActuatorChannel::loop()
 {
 #if OPENKNX_SWA_CHANNEL_COUNT > 0
-    if (relayBistableImpulsTimer > 0 && delayCheck(relayBistableImpulsTimer, OPENKNX_SWA_BISTABLE_IMPULSE_LENGTH))
-    {
-        relaisOff();
-        relayBistableImpulsTimer = 0;
-    }
+    if (_relay != nullptr)
+        _relay->loop();
 
     if (turnOnDelayTimer > 0 && delayCheck(turnOnDelayTimer, ParamSWA_ChTurnOnDelayTimeMS))
     {
@@ -456,15 +443,18 @@ void SwitchActuatorChannel::loop()
 }
 
 
-void SwitchActuatorChannel::relaisOff()
+void SwitchActuatorChannel::writeOutput(bool on, bool operationMode)
 {
-#if OPENKNX_SWA_CHANNEL_COUNT > 0
-    logDebugP("Write relay state off to GPIO %u with value %u", RELAY_SET_PINS[_channelIndex], !OPENKNX_SWA_SET_ACTIVE_ON);
-    openknx.gpio.digitalWrite(RELAY_SET_PINS[_channelIndex], !OPENKNX_SWA_SET_ACTIVE_ON);
+    if (_relay == nullptr)
+        return;
 
-    logDebugP("Write relay state off to GPIO %u with value %u", RELAY_RESET_PINS[_channelIndex], !OPENKNX_SWA_RESET_ACTIVE_ON);
-    openknx.gpio.digitalWrite(RELAY_RESET_PINS[_channelIndex], !OPENKNX_SWA_RESET_ACTIVE_ON);
-#endif
+    _relay->set(operationMode ? !on : on);
+}
+
+void SwitchActuatorChannel::testRelay(bool active)
+{
+    if (_relay != nullptr)
+        _relay->setBlocking(active);
 }
 
 bool SwitchActuatorChannel::isRelayActive()

@@ -53,7 +53,7 @@ void SwitchActuatorModule::setup(bool configured)
     // always setup all channels to ensure defined relay state
     for (uint8_t i = 0; i < OPENKNX_SWA_CHANNEL_COUNT; i++)
     {
-        channel[i] = new SwitchActuatorChannel(i);
+        channel[i] = new SwitchActuatorChannel(i, SwaDrivers::createRelayDriver(i));
         channel[i]->setup(configured);
     }
 }
@@ -217,6 +217,16 @@ bool SwitchActuatorModule::processCommand(const std::string cmd, bool diagnoseKo
     return true;
 }
 
+void SwitchActuatorModule::testSwitchRelay(uint8_t channelIndex, bool active)
+{
+#if OPENKNX_SWA_CHANNEL_COUNT > 0
+    channel[channelIndex]->testRelay(active);
+  #ifdef OPENKNX_SWA_STATUS_PINS
+    openknx.gpio.digitalWrite(RELAY_STATUS_PINS[channelIndex], active ? OPENKNX_SWA_STATUS_ACTIVE_ON : !OPENKNX_SWA_STATUS_ACTIVE_ON);
+  #endif
+#endif
+}
+
 void SwitchActuatorModule::runTestMode()
 {
 #if OPENKNX_SWA_CHANNEL_COUNT > 0
@@ -228,41 +238,16 @@ void SwitchActuatorModule::runTestMode()
         logInfoP("Switch channel %u:", i);
         logIndentUp();
 
-        logInfoP("ON");
-        openknx.gpio.digitalWrite(RELAY_SET_PINS[i], OPENKNX_SWA_SET_ACTIVE_ON);
-        delay(OPENKNX_SWA_BISTABLE_IMPULSE_LENGTH);
-        openknx.gpio.digitalWrite(RELAY_SET_PINS[i], !OPENKNX_SWA_SET_ACTIVE_ON);
-#ifdef OPENKNX_SWA_STATUS_PINS
-        openknx.gpio.digitalWrite(RELAY_STATUS_PINS[i], OPENKNX_SWA_STATUS_ACTIVE_ON);
-#endif
-        delay(500);
+        for (uint8_t cycle = 0; cycle < 2; cycle++)
+        {
+            logInfoP("ON");
+            testSwitchRelay(i, true);
+            delay(500);
 
-        logInfoP("OFF");
-        openknx.gpio.digitalWrite(RELAY_RESET_PINS[i], OPENKNX_SWA_RESET_ACTIVE_ON);
-        delay(OPENKNX_SWA_BISTABLE_IMPULSE_LENGTH);
-        openknx.gpio.digitalWrite(RELAY_RESET_PINS[i], !OPENKNX_SWA_RESET_ACTIVE_ON);
-#ifdef OPENKNX_SWA_STATUS_PINS
-        openknx.gpio.digitalWrite(RELAY_STATUS_PINS[i], !OPENKNX_SWA_STATUS_ACTIVE_ON);
-#endif
-        delay(500);
-
-        logInfoP("ON");
-        openknx.gpio.digitalWrite(RELAY_SET_PINS[i], OPENKNX_SWA_SET_ACTIVE_ON);
-        delay(OPENKNX_SWA_BISTABLE_IMPULSE_LENGTH);
-        openknx.gpio.digitalWrite(RELAY_SET_PINS[i], !OPENKNX_SWA_SET_ACTIVE_ON);
-#ifdef OPENKNX_SWA_STATUS_PINS
-        openknx.gpio.digitalWrite(RELAY_STATUS_PINS[i], OPENKNX_SWA_STATUS_ACTIVE_ON);
-#endif
-        delay(500);
-
-        logInfoP("OFF");
-        openknx.gpio.digitalWrite(RELAY_RESET_PINS[i], OPENKNX_SWA_RESET_ACTIVE_ON);
-        delay(OPENKNX_SWA_BISTABLE_IMPULSE_LENGTH);
-        openknx.gpio.digitalWrite(RELAY_RESET_PINS[i], !OPENKNX_SWA_RESET_ACTIVE_ON);
-#ifdef OPENKNX_SWA_STATUS_PINS
-        openknx.gpio.digitalWrite(RELAY_STATUS_PINS[i], !OPENKNX_SWA_STATUS_ACTIVE_ON);
-#endif
-        delay(500);
+            logInfoP("OFF");
+            testSwitchRelay(i, false);
+            delay(500);
+        }
 
         logIndentDown();
     }
