@@ -152,11 +152,11 @@ void SwitchActuatorChannel::processScene(uint8_t sceneNumber, bool learn)
             case 1:
                 processSwitchInput(true);
                 break;
-            case 2:
-                processLockInput(false);
-                break;
-            case 3:
+            case 2: // ETS: Sperren
                 processLockInput(true);
+                break;
+            case 3: // ETS: Entsperren
+                processLockInput(false);
                 break;
         }
     }
@@ -171,11 +171,11 @@ void SwitchActuatorChannel::processScene(uint8_t sceneNumber, bool learn)
             case 1:
                 processSwitchInput(true);
                 break;
-            case 2:
-                processLockInput(false);
-                break;
-            case 3:
+            case 2: // ETS: Sperren
                 processLockInput(true);
+                break;
+            case 3: // ETS: Entsperren
+                processLockInput(false);
                 break;
         }
     }
@@ -190,11 +190,11 @@ void SwitchActuatorChannel::processScene(uint8_t sceneNumber, bool learn)
             case 1:
                 processSwitchInput(true);
                 break;
-            case 2:
-                processLockInput(false);
-                break;
-            case 3:
+            case 2: // ETS: Sperren
                 processLockInput(true);
+                break;
+            case 3: // ETS: Entsperren
+                processLockInput(false);
                 break;
         }
     }
@@ -209,11 +209,11 @@ void SwitchActuatorChannel::processScene(uint8_t sceneNumber, bool learn)
             case 1:
                 processSwitchInput(true);
                 break;
-            case 2:
-                processLockInput(false);
-                break;
-            case 3:
+            case 2: // ETS: Sperren
                 processLockInput(true);
+                break;
+            case 3: // ETS: Entsperren
+                processLockInput(false);
                 break;
         }
     }
@@ -228,11 +228,11 @@ void SwitchActuatorChannel::processScene(uint8_t sceneNumber, bool learn)
             case 1:
                 processSwitchInput(true);
                 break;
-            case 2:
-                processLockInput(false);
-                break;
-            case 3:
+            case 2: // ETS: Sperren
                 processLockInput(true);
+                break;
+            case 3: // ETS: Entsperren
+                processLockInput(false);
                 break;
         }
     }
@@ -247,11 +247,11 @@ void SwitchActuatorChannel::processScene(uint8_t sceneNumber, bool learn)
             case 1:
                 processSwitchInput(true);
                 break;
-            case 2:
-                processLockInput(false);
-                break;
-            case 3:
+            case 2: // ETS: Sperren
                 processLockInput(true);
+                break;
+            case 3: // ETS: Entsperren
+                processLockInput(false);
                 break;
         }
     }
@@ -266,11 +266,11 @@ void SwitchActuatorChannel::processScene(uint8_t sceneNumber, bool learn)
             case 1:
                 processSwitchInput(true);
                 break;
-            case 2:
-                processLockInput(false);
-                break;
-            case 3:
+            case 2: // ETS: Sperren
                 processLockInput(true);
+                break;
+            case 3: // ETS: Entsperren
+                processLockInput(false);
                 break;
         }
     }
@@ -285,11 +285,11 @@ void SwitchActuatorChannel::processScene(uint8_t sceneNumber, bool learn)
             case 1:
                 processSwitchInput(true);
                 break;
-            case 2:
-                processLockInput(false);
-                break;
-            case 3:
+            case 2: // ETS: Sperren
                 processLockInput(true);
+                break;
+            case 3: // ETS: Entsperren
+                processLockInput(false);
                 break;
         }
     }
