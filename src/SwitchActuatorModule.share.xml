@@ -138,6 +138,9 @@
             </ParameterTypes>
             <Parameters>
               <Parameter Id="%AID%_P-%TT%00002" Name="CheckForOneChannel" ParameterType="%AID%_PT-CheckBox" Text="" Value="1" Access="None" />
+              <!-- the hardware has front controls (buttons, "Frontbedienung"): default from %SWA_HasFrontControls%, an application
+                   with a hardware selection can set it by Assign -->
+              <Parameter Id="%AID%_P-%TT%00036" Name="HardwareVariantHasFrontControls" ParameterType="%AID%_PT-CheckBox" Text="" Value="%SWA_HasFrontControls%" Access="None" />
               <!-- "Kanalkopplung": the own channel and channels that cannot be chosen in the grids of a channel, a disabled checkbox
                    (always unchecked) -->
               <Parameter Id="%AID%_P-%TT%00035" Name="DisabledChannelBox" ParameterType="%AID%_PT-CheckBox" Text="nicht verfügbar" Value="0" Access="Read" />
@@ -164,6 +167,7 @@
               <ParameterRef Id="%AID%_UP-%TT%00001_R-%TT%0000101" RefId="%AID%_UP-%TT%00001" />
               <ParameterRef Id="%AID%_P-%TT%00002_R-%TT%0000201" RefId="%AID%_P-%TT%00002" />
               <ParameterRef Id="%AID%_P-%TT%00035_R-%TT%0003501" RefId="%AID%_P-%TT%00035" />
+              <ParameterRef Id="%AID%_P-%TT%00036_R-%TT%0003601" RefId="%AID%_P-%TT%00036" />
               <ParameterRef Id="%AID%_UP-%TT%00003_R-%TT%0000301" RefId="%AID%_UP-%TT%00003" />
               <ParameterRef Id="%AID%_P-%TT%00004_R-%TT%0000401" RefId="%AID%_P-%TT%00004" />
               <ParameterRef Id="%AID%_UP-%TT%00015_R-%TT%0001501" RefId="%AID%_UP-%TT%00015" />
@@ -256,8 +260,10 @@
                   </when>
                 </choose>
 
-                <choose ParamRefId="%AID%_P-1000099_R-100009901"> <!-- Static 0 -->
-                  <when test="!=%SWA_HasFrontControls%">
+                <!-- HardwareVariantHasFrontControls is only used in this choose, so it needs an active ParameterRefRef (Access="None") -->
+                <ParameterRefRef RefId="%AID%_P-%TT%00036_R-%TT%0003601" />
+                <choose ParamRefId="%AID%_P-%TT%00036_R-%TT%0003601">
+                  <when test="1">
                     <ParameterSeparator Id="%AID%_PS-nnn" Text="" UIHint="HorizontalRuler" />
                     <ParameterSeparator Id="%AID%_PS-nnn" Text="Frontbedienung" UIHint="Headline" />
                     <ParameterRefRef RefId="%AID%_UP-%TT%00015_R-%TT%0001501" IndentLevel="1" HelpContext="%DOC%" />
