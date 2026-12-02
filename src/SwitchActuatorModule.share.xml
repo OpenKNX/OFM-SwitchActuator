@@ -81,7 +81,7 @@
               <Parameter Id="%AID%_P-%TT%00018" Name="VisibleChannels6" ParameterType="%AID%_PT-SWANumChannels6" Text="Verfügbare Kanäle" Value="6" SuffixText=" von 6"/>
               <Union SizeInBit="16">
                 <Memory CodeSegment="%AID%_RS-04-00000" Offset="0" BitOffset="0" />
-                <Parameter Id="%AID%_UP-%TT%00001" Name="VisibleChannels" ParameterType="%AID%_PT-SWANumChannels" Offset="0" BitOffset="0" Text="Verfügbare Kanäle" Value="%SWA_NumChannelsDefault%" SuffixText=" von %N%" />
+                <Parameter Id="%AID%_UP-%TT%00001" Name="VisibleChannels" ParameterType="%AID%_PT-SWANumChannels" Offset="0" BitOffset="0" Text="Verfügbare Kanäle" Value="%SWA_NumChannelsDefault%" SuffixText=" von %N%" Access="None"/>
                 <Parameter Id="%AID%_UP-%TT%00003" Name="HardwareVariant" ParameterType="%AID%_PT-SWAHardwareVariant" Offset="1" BitOffset="0" Text="Hardware-Variante" Value="0" />
                 <!-- 3 bits free -->
               </Union>
@@ -118,11 +118,14 @@
           <Dynamic>
             <Channel Id="%AID%_CH-%PREFIX%" Number="%PREFIX%" Name="Main" Text="Schaltaktor" Icon="electric-switch">
               <ParameterBlock Id="%AID%_PB-nnn" Name="Settings" Text="Allgemein" Icon="cog-outline" ShowInComObjectTree="true">
-                <ParameterSeparator Id="%AID%_PS-nnn" Text="Schaltaktor Version %ModuleVersion%" UIHint="Headline" />
-                <ParameterSeparator Id="%AID%_PS-nnn" Text="" UIHint="HorizontalRuler" />
+                <ParameterSeparator Id="%AID%_PS-nnn" Text="Schaltaktor" UIHint="Headline" />
+                <ParameterSeparator Id="%AID%_PS-nnn" Text="Version: %ModuleVersion%" />
+                <!-- horizontal rulers: at the start of each (conditional) section. The page starts with the headline and
+                     every ruler is followed by its section, so a ruler never stands alone, twice or at the end -->
 
                 <choose ParamRefId="%AID%_P-1000099_R-100009901"> <!-- Static 0 -->
                   <when test="!=%SWA_HardwareSelect%">
+                    <ParameterSeparator Id="%AID%_PS-nnn" Text="" UIHint="HorizontalRuler" />
                     <ParameterSeparator Id="%AID%_PS-nnn" Text="Hardware" UIHint="Headline" />
                     <ParameterRefRef RefId="%AID%_UP-%TT%00003_R-%TT%0000301" IndentLevel="1" HelpContext="%DOC%" />
                     <choose ParamRefId="%AID%_UP-%TT%00003_R-%TT%0000301">
@@ -130,7 +133,6 @@
                         <Assign TargetParamRefRef="%AID%_P-%TT%00004_R-%TT%0000401" Value="1" /> <!-- HardwareVariantCanMeasure -->
                       </when>
                     </choose>
-                    <ParameterSeparator Id="%AID%_PS-nnn" Text="" UIHint="HorizontalRuler" />
                   </when>
                   <when test="%SWA_HardwareSelect%">
                     <Assign TargetParamRefRef="%AID%_UP-%TT%00003_R-%TT%0000301" Value="15" />
@@ -140,7 +142,6 @@
                 <ParameterRefRef RefId="%AID%_P-%TT%00002_R-%TT%0000201" />
                 <choose ParamRefId="%AID%_P-%TT%00002_R-%TT%0000201">
                   <when test="!=%N%">
-                    <ParameterSeparator Id="%AID%_PS-nnn" Text="Kanalauswahl" UIHint="Headline" />
                     <choose ParamRefId="%AID%_UP-%TT%00003_R-%TT%0000301">
                       <when test="0">
                         <ParameterRefRef RefId="%AID%_P-%TT%00017_R-%TT%0001701" HelpContext="BASE-Verfuegbare-Kanaele" IndentLevel="1" />
@@ -154,7 +155,6 @@
                         <ParameterRefRef RefId="%AID%_UP-%TT%00001_R-%TT%0000101" HelpContext="BASE-Verfuegbare-Kanaele" IndentLevel="1" />
                       </when>
                     </choose>
-                    <ParameterSeparator Id="%AID%_PS-nnn" Text="" UIHint="HorizontalRuler" />
                   </when>
                   <when test="%N%">
                     <Assign TargetParamRefRef="%AID%_UP-%TT%00001_R-%TT%0000101" Value="1" />
@@ -170,7 +170,24 @@
                   </when>
                 </choose>
               </ParameterBlock>
-              <op:include href="SwitchActuatorModule.templ.xml" xpath="//Dynamic/ChannelIndependentBlock/*" type="template" prefix="SWA" IsInner="true" />
+              <ParameterBlock Id="%AID%_PB-nnn" Text="Kanalauswahl" Icon="format-list-bulleted-type" HelpContext="BASE-ChannelSelect">
+                <ParameterBlock Id="%AID%_PB-nnn" Inline="true" Layout="Grid">
+                  <Rows>
+                    <Row Id="%AID%_PB-nnn_R-1" />
+                  </Rows>
+                  <Columns>
+                    <Column Id="%AID%_PB-nnn_C-1" Width="10%" />
+                    <Column Id="%AID%_PB-nnn_C-2" Width="30%" />
+                    <Column Id="%AID%_PB-nnn_C-3" Width="60%" />
+                  </Columns>
+                  <ParameterSeparator Id="%AID%_PS-nnn" Cell="1,1" UIHint="Headline" Text="Kanal" />
+                  <ParameterSeparator Id="%AID%_PS-nnn" Cell="1,2" UIHint="Headline" Text="Kanalaktivität" />
+                  <ParameterSeparator Id="%AID%_PS-nnn" Cell="1,3" UIHint="Headline" Text="Beschreibung" />
+                </ParameterBlock>
+                <op:include href="SwitchActuatorModule.templ.xml" xpath="//Dynamic/ChannelIndependentBlock/ParameterBlock[@Name='ChannelSelection']/*" type="template" prefix="SWA" IsInner="true" />
+              </ParameterBlock>
+              <!-- followed by all switch actuator channels -->
+              <op:include href="SwitchActuatorModule.templ.xml" xpath="//Dynamic/ChannelIndependentBlock/ParameterBlock[@Name='ChannelDefinition']/*" type="template" prefix="SWA" IsInner="true" />
             </Channel>
           </Dynamic>
         </ApplicationProgram>
