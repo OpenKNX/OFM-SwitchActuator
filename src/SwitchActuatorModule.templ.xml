@@ -753,8 +753,13 @@
                                 <ParameterSeparator Id="%AID%_PS-nnn" Text="Verhalten" UIHint="Headline" />
                                 <ParameterRefRef RefId="%AID%_UP-%TT%%CC%013_R-%TT%%CC%01301" IndentLevel="1" HelpContext="%DOC%" />
                                 <ParameterRefRef RefId="%AID%_UP-%TT%%CC%014_R-%TT%%CC%01401" IndentLevel="1" HelpContext="%DOC%" />
-                                <ParameterRefRef RefId="%AID%_UP-%TT%%CC%015_R-%TT%%CC%01501" IndentLevel="1" HelpContext="%DOC%" />
-                                <ParameterRefRef RefId="%AID%_UP-%TT%%CC%016_R-%TT%%CC%01601" IndentLevel="1" HelpContext="%DOC%" />
+                                <!-- only with a detection of the (bus) voltage loss (not on KNX IP devices without it) -->
+                                <choose ParamRefId="%AID%_P-%TT%00037_R-%TT%0003701">
+                                  <when test="1">
+                                    <ParameterRefRef RefId="%AID%_UP-%TT%%CC%015_R-%TT%%CC%01501" IndentLevel="1" HelpContext="%DOC%" />
+                                    <ParameterRefRef RefId="%AID%_UP-%TT%%CC%016_R-%TT%%CC%01601" IndentLevel="1" HelpContext="%DOC%" />
+                                  </when>
+                                </choose>
                                 <ParameterSeparator Id="%AID%_PS-nnn" Text="" UIHint="HorizontalRuler" />
                               </when>
                             </choose>

@@ -8,7 +8,8 @@
 // since version 1 additionally per channel: roller shutter position and
 // slat position (1 byte each, 0-200 = 0-100 %, 255 unknown), measured travel times up and down (4 bytes each, ms, 0 = none).
 // Version 1 starts with a flags byte (after the relay states): OPENKNX_SWA_FLASH_FLAG_CLEAN = saved right before a
-// deliberate restart, only then the roller shutter positions are restored. The module does not save on its own,
+// deliberate restart, only then the roller shutter positions are restored, and without a detection of the voltage loss
+// (no SAVE_INTERRUPT_PIN, e.g. KNX IP devices) also the relay states. The module does not save on its own,
 // OGM-Common does ("Zyklisches speichern", manual save, before a restart and before the tables are unloaded).
 #define OPENKNX_SWA_FLASH_VERSION 1
 #define OPENKNX_SWA_FLASH_MAGIC_WORD 3441922009

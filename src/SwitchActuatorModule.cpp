@@ -409,9 +409,33 @@ void SwitchActuatorModule::readFlash(const uint8_t *data, const uint16_t size)
             logDebugP("Unexpected flash size %u (expected %u)", size, expectedSize);
     }
 
-    // relay states: always the saved state
-    for (uint8_t i = 0; i < channelsStored && i < channels; i++)
-        channel[i]->restoreState(bitRead(relayBytes[i / 8], i % 8));
+    // relay states:
+    // - after a deliberate restart (clean): the saved state
+    // - with a detection of the (bus) voltage loss (SAVE_INTERRUPT_PIN): the start follows a voltage loss (savePower() has
+    //   executed "bei Busspannungsverlust" and saved), "bei Busspannungswiederkehr" applies ("keine Änderung": saved state)
+    // - without it (e.g. KNX IP devices): after a power failure the relays stay off, an older state of the cyclic save
+    //   would be outdated
+#ifdef SAVE_INTERRUPT_PIN
+    if (!clean)
+    {
+        logDebugP("Start after a voltage loss");
+        for (uint8_t i = 0; i < channelsStored && i < channels; i++)
+            channel[i]->restoreStateAfterPowerLoss(bitRead(relayBytes[i / 8], i % 8));
+    }
+    else
+#endif
+    if (clean)
+    {
+        for (uint8_t i = 0; i < channelsStored && i < channels; i++)
+            channel[i]->restoreState(bitRead(relayBytes[i / 8], i % 8));
+    }
+    else
+    {
+        // off with a defined status (sent once after the startup delay)
+        logDebugP("No clean shutdown, relays stay off");
+        for (uint8_t i = 0; i < channels; i++)
+            channel[i]->restoreState(false);
+    }
 
     if (version >= 1)
     {

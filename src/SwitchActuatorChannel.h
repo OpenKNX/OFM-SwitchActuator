@@ -189,6 +189,9 @@ class SwitchActuatorChannel : public OpenKNX::Channel
 
     // restore relay state after restart (from flash), starts the stair light time if needed
     void restoreState(bool active);
+    // start after a voltage loss (detection by SAVE_INTERRUPT_PIN, saved by savePower()): "bei Busspannungswiederkehr",
+    // with "keine Änderung" the saved state
+    void restoreStateAfterPowerLoss(bool saved);
     // relay hold over a deliberate restart (see SwaRelayDriver::holdForRestart()): latch the output right before the
     // restart (not for a roller shutter relay), and after the restore from the flash bring an output that was kept but
     // not set again into the safe state (coil off)

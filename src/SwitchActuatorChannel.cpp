@@ -191,6 +191,29 @@ void SwitchActuatorChannel::writeOutput(bool on, bool operationMode)
     _relay->set(operationMode ? !on : on);
 }
 
+void SwitchActuatorChannel::restoreStateAfterPowerLoss(bool saved)
+{
+    // roller shutter (stays stopped), synchronous channel (follows its main channel), "keine Änderung": the saved state,
+    // that is the state after "bei Busspannungsverlust" (a bistable relay kept its contact without voltage)
+    if (isShutterRelay() || isFollower() || ParamSWA_ChBehaviorPowerRegain == 0)
+    {
+        restoreState(saved);
+        return;
+    }
+
+    // "bei Busspannungswiederkehr" Aus/Ein, like restorePower() after a short voltage drop without a restart
+    const bool active = ParamSWA_ChBehaviorPowerRegain == 2;
+    logDebugP("Start after a voltage loss, switch relay (active=%u)", active);
+    doSwitchInternal(active);
+
+    // switched on by power regain: a stair light still switches off after its time
+    if (active && isStairLight())
+    {
+        stairPhase = STAIR_ON;
+        stairTimer = delayTimerInit();
+    }
+}
+
 void SwitchActuatorChannel::holdForRestart()
 {
     if (_relay == nullptr)
