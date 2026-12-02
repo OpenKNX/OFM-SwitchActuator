@@ -59,6 +59,12 @@ void SwitchActuatorModule::setup(bool configured)
         channel[i] = new SwitchActuatorChannel(i, SwaDrivers::createRelayDriver(i));
         channel[i]->setup(configured);
     }
+    // relay hold over a deliberate restart: holds of pins without a driver are released. Without a configuration there
+    // is no restore from the flash, kept outputs go to the safe state now (otherwise in the first loop).
+    SwaRelayDriver::releaseRemainingHolds();
+    if (!configured)
+        for (uint8_t i = 0; i < OPENKNX_SWA_CHANNEL_COUNT; i++)
+            channel[i]->settleKeptOutput();
 
     _temperatureSensor = SwaDrivers::createTemperatureSensor();
     if (_temperatureSensor != nullptr)
@@ -225,6 +231,15 @@ bool SwitchActuatorModule::isOverTemperature()
 
 void SwitchActuatorModule::loop()
 {
+    // first loop, after the restore from the flash: relays kept over the restart but not restored go to the safe state
+    // (all channels, also the hidden ones, e.g. after another hardware selection)
+    if (!_keptOutputsSettled)
+    {
+        _keptOutputsSettled = true;
+        for (uint8_t i = 0; i < OPENKNX_SWA_CHANNEL_COUNT; i++)
+            channel[i]->settleKeptOutput();
+    }
+
     for (uint8_t i = 0; i < MIN(ParamSWA_VisibleChannels, OPENKNX_SWA_CHANNEL_COUNT); i++)
         channel[i]->loop();
 
@@ -237,6 +252,12 @@ void SwitchActuatorModule::loop()
 void SwitchActuatorModule::processBeforeRestart()
 {
     _cleanSave = true;
+    // the relays keep their state over the restart (no drop out), see SwaRelayDriver::holdForRestart(). Only the visible
+    // channels: their loop releases a hold that is not followed by a restart, hidden channels are off anyway.
+    if (!knx.configured())
+        return;
+    for (uint8_t i = 0; i < MIN(ParamSWA_VisibleChannels, OPENKNX_SWA_CHANNEL_COUNT); i++)
+        channel[i]->holdForRestart();
 }
 
 // parameter byte of any channel

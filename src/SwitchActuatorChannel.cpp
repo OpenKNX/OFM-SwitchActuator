@@ -187,7 +187,27 @@ void SwitchActuatorChannel::writeOutput(bool on, bool operationMode)
         _offSinceValid = true;
     }
     _outputOn = on;
+    _outputWritten = true;
     _relay->set(operationMode ? !on : on);
+}
+
+void SwitchActuatorChannel::holdForRestart()
+{
+    if (_relay == nullptr)
+        return;
+    // a roller shutter relay drops out: the motor stops during the restart, the roller shutter stays stopped after it
+    if (isShutterRelay())
+        return;
+    _relay->holdForRestart();
+}
+
+void SwitchActuatorChannel::settleKeptOutput()
+{
+    if (_relay != nullptr && _relay->kept() && !_outputWritten)
+    {
+        logDebugP("Relay kept over the restart, not restored: safe state");
+        _relay->set(false);
+    }
 }
 
 SwitchActuatorChannel *SwitchActuatorChannel::interlockPartner()
@@ -388,6 +408,9 @@ void SwitchActuatorChannel::restoreState(bool active)
 
     if (active && isStairLight())
         processStairLight(true);
+    // relay held over the restart: it never dropped out, no switch on/off delay
+    else if (_relay != nullptr && _relay->kept())
+        doSwitchInternal(active, false);
     else
         doSwitch(active, false);
 }

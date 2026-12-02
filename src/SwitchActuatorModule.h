@@ -79,6 +79,7 @@ class SwitchActuatorModule : public OpenKNX::Module
     void setTemperatureAlarm(bool alarm);
 
     SwitchActuatorChannel *channel[OPENKNX_SWA_CHANNEL_COUNT];
+    bool _keptOutputsSettled = false; // relay hold over a restart: first loop done
 
     // interlock: partner of each channel (-1 = none) and the channel that owns the pair (stores the pause)
     int8_t _interlockPartner[OPENKNX_SWA_CHANNEL_COUNT];

@@ -47,6 +47,7 @@ class SwitchActuatorChannel : public OpenKNX::Channel
     // waits for the pause ("Umschaltpause") since it was switched off, the last command wins
     bool _interlockPending = false;  // switch on as soon as the pause has passed
     bool _outputOn = false;          // output on (before the inversion for the operation mode "Öffner")
+    bool _outputWritten = false;     // the output was set since the start (relay hold over a restart)
     bool _offSinceValid = false;     // false: off since the start
     uint32_t _offSince = 0;          // relay output switched off at (millis)
     SwitchActuatorChannel *interlockPartner();
@@ -188,6 +189,11 @@ class SwitchActuatorChannel : public OpenKNX::Channel
 
     // restore relay state after restart (from flash), starts the stair light time if needed
     void restoreState(bool active);
+    // relay hold over a deliberate restart (see SwaRelayDriver::holdForRestart()): latch the output right before the
+    // restart (not for a roller shutter relay), and after the restore from the flash bring an output that was kept but
+    // not set again into the safe state (coil off)
+    void holdForRestart();
+    void settleKeptOutput();
 
     // switch relay directly without KNX logic (test mode), switches the interlocked channel off before
     void testRelay(bool active);

@@ -25,6 +25,16 @@ class SwaRelayDriver
     // called in every loop, e.g. to end a coil impulse
     virtual void loop() {}
 
+    // Relay hold over a deliberate restart (ESP32 pad hold, like the Shelly firmware): holdForRestart() latches the
+    // output level right before the restart. init() after the restart takes the latched level over without a gap (the
+    // relay does not drop out) and releases the hold. kept() tells whether init() kept a level, the channel then has to
+    // set the output itself (restore from the flash or the safe state). A hold that is not followed by a restart is
+    // released by loop() after a few seconds. Default: no hold (the relay drops out during the restart).
+    virtual void holdForRestart() {}
+    virtual bool kept() const { return false; }
+    // releases holds of pins whose driver was not created after the restart (other hardware/configuration)
+    static void releaseRemainingHolds();
+
     // switch the relay contact and wait until switching is finished (used by test mode)
     virtual void setBlocking(bool on) { set(on); }
 
@@ -38,11 +48,18 @@ class SwaMonostableRelay : public SwaRelayDriver
 
     void init() override;
     void set(bool on) override;
+    void loop() override;
+    void holdForRestart() override;
+    bool kept() const override { return _kept; }
     const char *name() const override { return "monostable"; }
 
   private:
     uint16_t _pin;
     uint8_t _activeOn;
+    uint8_t _level = 0;        // last level written to the pin
+    bool _kept = false;        // init() took the level held over the restart over
+    bool _held = false;        // holdForRestart() latched the pin
+    uint32_t _heldSince = 0;
 };
 
 class SwaBistableRelay : public SwaRelayDriver
