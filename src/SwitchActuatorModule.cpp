@@ -59,12 +59,63 @@ void SwitchActuatorModule::setup(bool configured)
         channel[i] = new SwitchActuatorChannel(i, SwaDrivers::createRelayDriver(i));
         channel[i]->setup(configured);
     }
+
+    _temperatureSensor = SwaDrivers::createTemperatureSensor();
+    if (_temperatureSensor != nullptr)
+    {
+        logDebugP("Temperature sensor %s", _temperatureSensor->name());
+        _temperatureSensor->init();
+    }
+}
+
+void SwitchActuatorModule::processTemperature()
+{
+    if (_temperatureSensor == nullptr)
+        return;
+
+    _temperatureSensor->loop();
+
+    if (!_temperatureSensor->ready())
+    {
+        // no valid value (sensor shorted or open)
+        return;
+    }
+
+    const float temperature = _temperatureSensor->temperature();
+
+    // send temperature on change and/or cyclic
+    bool send = false;
+    if (ParamSWA_TempSend)
+    {
+        if (ParamSWA_TempSendMinChange > 0 &&
+            (!_temperaturePrimed || fabsf(temperature - _temperatureLastSent) >= ParamSWA_TempSendMinChange))
+            send = true;
+
+        if (ParamSWA_TempSendCyclicTimeMS > 0 && delayCheck(_temperatureCyclicTimer, ParamSWA_TempSendCyclicTimeMS))
+        {
+            send = true;
+            _temperatureCyclicTimer = delayTimerInit();
+        }
+    }
+
+    if (send)
+    {
+        KoSWA_Temperature.value(temperature, DPT_Value_Temp);
+        _temperatureLastSent = temperature;
+        _temperaturePrimed = true;
+    }
+    else
+    {
+        KoSWA_Temperature.valueNoSend(temperature, DPT_Value_Temp);
+    }
 }
 
 void SwitchActuatorModule::loop()
 {
     for (uint8_t i = 0; i < MIN(ParamSWA_VisibleChannels, OPENKNX_SWA_CHANNEL_COUNT); i++)
         channel[i]->loop();
+
+    processTemperature();
 }
 
 // parameter byte of any channel

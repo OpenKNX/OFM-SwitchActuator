@@ -9,7 +9,7 @@
 #define OPENKNX_LEDFUNC_SWA_STATUS 800
 #define OPENKNX_LEDFUNC_SWA_CHANNEL_STATUS (OPENKNX_LEDFUNC_SWA_STATUS + _channelIndex + 1)
 
-// Relay hardware is handled by drivers, see SwaDrivers.h. The power measurement is a module of
+// Relay and temperature sensor hardware is handled by drivers, see SwaDrivers.h. The power measurement is a module of
 // its own (OFM-PowerSensor), there is no C++ interface to it. Operating hours
 // counters are in OFM-Meter.
 // OPENKNX_SWA_MONOSTABLE: relays are driven by a single, permanently active pin
@@ -62,6 +62,7 @@ class SwitchActuatorModule : public OpenKNX::Module
 
   private:
     void testSwitchRelay(uint8_t channelIndex, bool active);
+    void processTemperature();
 
     SwitchActuatorChannel *channel[OPENKNX_SWA_CHANNEL_COUNT];
 
@@ -69,6 +70,12 @@ class SwitchActuatorModule : public OpenKNX::Module
     int8_t _interlockPartner[OPENKNX_SWA_CHANNEL_COUNT];
     int8_t _interlockOwner[OPENKNX_SWA_CHANNEL_COUNT];
     void setupInterlock(bool configured);
+
+    // device temperature (optional, see SwaDrivers.h)
+    SwaTemperatureSensor *_temperatureSensor = nullptr;
+    bool _temperaturePrimed = false;
+    float _temperatureLastSent = 0.0f;
+    uint32_t _temperatureCyclicTimer = 0;
 };
 
 extern SwitchActuatorModule openknxSwitchActuatorModule;

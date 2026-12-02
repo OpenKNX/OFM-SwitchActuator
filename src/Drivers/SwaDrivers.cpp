@@ -1,5 +1,6 @@
 #include "hardware.h"
 #include "SwaDrivers.h"
+#include "Temperature/SwaTemperatureNTC.h"
 
 #if OPENKNX_SWA_CHANNEL_COUNT > 0
 static const uint16_t SWA_SET_PINS[OPENKNX_SWA_CHANNEL_COUNT] = {OPENKNX_SWA_SET_PINS};
@@ -23,6 +24,15 @@ namespace SwaDrivers
                                     OPENKNX_SWA_SET_ACTIVE_ON, OPENKNX_SWA_RESET_ACTIVE_ON,
                                     OPENKNX_SWA_BISTABLE_IMPULSE_LENGTH);
   #endif
+#else
+        return nullptr;
+#endif
+    }
+
+    SwaTemperatureSensor *createTemperatureSensor()
+    {
+#if defined(OPENKNX_SWA_NTC_PIN)
+        return new SwaTemperatureNTC();
 #else
         return nullptr;
 #endif
