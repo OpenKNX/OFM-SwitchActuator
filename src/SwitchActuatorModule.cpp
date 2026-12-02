@@ -69,6 +69,19 @@ void SwitchActuatorModule::doSwitchChannel(uint8_t channelIndex, bool active, bo
     channel[channelIndex]->doSwitch(active, syncSwitch);
 }
 
+uint8_t SwitchActuatorModule::visibleChannelCount()
+{
+    return MIN(ParamSWA_VisibleChannels, OPENKNX_SWA_CHANNEL_COUNT);
+}
+
+SwitchActuatorChannel *SwitchActuatorModule::getChannel(uint8_t channelIndex)
+{
+    if (channelIndex >= visibleChannelCount())
+        return nullptr;
+
+    return channel[channelIndex];
+}
+
 bool SwitchActuatorModule::getChannelStatus(uint8_t channelIndex)
 {
     if (channelIndex >= OPENKNX_SWA_CHANNEL_COUNT)
@@ -108,7 +121,7 @@ void SwitchActuatorModule::readFlash(const uint8_t *data, const uint16_t size)
         if (bitIndex == 0)
             byteValue = openknx.flash.readByte();
 
-        channel[i]->doSwitch(bitRead(byteValue, bitIndex), false);
+        channel[i]->restoreState(bitRead(byteValue, bitIndex));
     }
     
     logIndentDown();

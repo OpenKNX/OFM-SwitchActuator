@@ -1,4 +1,131 @@
 
+// Synchronous switching, one central calculation for all channels (SWA_Relation in SwitchActuatorModule.share.xml).
+// The checkboxes are the setting, SWA_Relation (LR only) never changes them, only SWA_RelationReset unchecks them:
+//   L: Trigger (e.g. hardware selection), Visible (visible channels), Active<c> (copy ActiveCopy<c> from SWA_RelationReset),
+//      Sync<c>_<k> (checkbox "channel k switches synchronously" in the main channel c, several can be checked)
+//   R: SyncOwner<c> (channel that has checked channel c for sync, also invalid, 0 = none), Target<c> (valid main channel,
+//      0 = not synchronous, stored for the firmware), Mask<c> (bit j-1: channel j is synchronous to channel c),
+//      First<c> (first channel with a sync box in channel c, 0 = none), State<c> (coupling of channel c, see below)
+// Sync: the channel with the checked boxes is the main channel, the checked channels follow it. A channel follows only one main
+// channel (the current one is kept while still checked, otherwise the lowest). A selection is valid if both channels are visible,
+// the main channel is active ("without function": not valid) and follows no other channel, and the follower is no main channel.
+// An invalid selection stays checked and becomes valid again (e.g. other hardware and back).
+// A box of or for an inactive channel is ignored (SWA_RelationReset unchecks them, this is only a safeguard).
+// State<c>: 0 free, 1 main channel (has checked a visible channel for sync), 2 checked by another channel for sync (follower),
+//           5 not visible or not active. The user interface shows only the part that fits the state.
+function SWA_RelationLR(input, output, context) {
+    var count = context.Count;
+    var visible = Number(input.Visible);
+    if (!(visible >= 1 && visible <= count))
+        visible = count;
+
+    // main channel of a sync follower: a visible channel that has checked it, the current one is kept while still checked
+    var syncOwner = [0];
+    for (var k = 1; k <= count; k++) {
+        var o = 0;
+        if (Number(input["Active" + k]) != 0) {
+            var current = Number(output["SyncOwner" + k]);
+            if (current > 0 && current <= visible && current != k && SWA_RelationBox(input, "Sync", current, k))
+                o = current;
+            for (var j = 1; j <= visible && o == 0; j++) {
+                if (j != k && SWA_RelationBox(input, "Sync", j, k))
+                    o = j;
+            }
+        }
+        syncOwner.push(o);
+    }
+    var isMain = [false];
+    for (var c = 1; c <= count; c++) {
+        var main = false;
+        for (var k = 1; k <= visible; k++) {
+            if (k != c && syncOwner[k] == c)
+                main = true;
+        }
+        isMain.push(main);
+    }
+
+    var state = [5];
+    for (var c = 1; c <= count; c++) {
+        var s = 0;
+        if (c > visible || Number(input["Active" + c]) != 1)
+            s = 5;
+        else if (isMain[c])
+            s = 1;
+        else if (syncOwner[c] > 0)
+            s = 2;
+        state.push(s);
+    }
+
+    var targets = [0];
+    for (var k = 1; k <= count; k++) {
+        var m = syncOwner[k];
+        var valid = m > 0 && k <= visible && state[m] == 1 && syncOwner[m] == 0 && !isMain[k];
+        targets.push(valid ? m : 0);
+    }
+    var info = [0];
+    for (var m = 1; m <= count; m++)
+        info.push(0);
+    for (var m = 1; m <= count; m++) {
+        var mask = 0;
+        var first = 0;
+        for (var j = 1; j <= visible; j++) {
+            if (j == m)
+                continue;
+            if (targets[j] == m)
+                mask += Math.pow(2, j - 1);
+            // sync box shown in channel m: free channel or already checked by m
+            if (first == 0 && (state[j] == 0 || syncOwner[j] == m))
+                first = j;
+        }
+        SWA_RelationSet(output, "SyncOwner" + m, syncOwner[m]);
+        SWA_RelationSet(output, "Target" + m, targets[m]);
+        SWA_RelationSet(output, "Mask" + m, mask);
+        SWA_RelationSet(output, "First" + m, first);
+        SWA_RelationSet(output, "State" + m, state[m]);
+        // overview on the page "Kanalauswahl" (PT-SWACouplingInfo): main channel, synchronous with k
+        if (targets[m] > 0)
+            info[m] = 10 + targets[m];
+        else if (mask > 0)
+            info[m] = 1;
+    }
+    for (var m = 1; m <= count; m++)
+        SWA_RelationSet(output, "Info" + m, m <= 16 ? info[m] : 0);
+}
+
+// sync box in channel c for channel k checked, channel c not inactive
+function SWA_RelationBox(input, boxName, c, k) {
+    return Number(input[boxName + c + "_" + k]) == 1 && Number(input["Active" + c]) != 0;
+}
+
+// channel activity and kind of coupling (SWA_RelationReset): copy of the activity for SWA_Relation.
+// A channel that is inactive loses its couplings, all its own sync boxes and all boxes of other channels for it are
+// unchecked (they do not come back when it is active again). "Art der Kopplung" (Type<c>: 0 none, 1 sync) keeps
+// the own boxes only for the synchronisation. The ETS then runs SWA_Relation (cascading)
+//   L: Active<c>, Type<c>   R: ActiveCopy<c>, Sync<c>_<k>
+function SWA_RelationResetLR(input, output, context) {
+    var count = context.Count;
+    for (var c = 1; c <= count; c++) {
+        var active = Number(input["Active" + c]);
+        var type = Number(input["Type" + c]);
+        SWA_RelationSet(output, "ActiveCopy" + c, active);
+        for (var k = 1; k <= count; k++) {
+            if (active == 0 || type != 1)
+                SWA_RelationSet(output, "Sync" + c + "_" + k, 0);
+            if (active == 0)
+                SWA_RelationSet(output, "Sync" + k + "_" + c, 0);
+        }
+    }
+}
+
+// every write on its own, so a failing one does not stop the others
+function SWA_RelationSet(output, name, value) {
+    try {
+        if (Number(output[name]) != value)
+            output[name] = value;
+    } catch (e) {
+    }
+}
+
 function SWA_loadLearnedScenes(device, online, progress, context) {
     var parPersonName = device.getParameterByName("FINACT_PersonName");
     var parPersonFinger = device.getParameterByName("FINACT_PersonFinger");

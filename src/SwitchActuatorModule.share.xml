@@ -4,6 +4,10 @@
   <op:config name="%SWA_NumChannelsDefault%" value="%N%" />
   <op:config name="%SWA_HardwareSelect%" value="0" />
   <op:config name="%SWA_HasFrontControls%" value="0" />
+  <!-- synchronous switching: a change of this parameter (ParameterRef id) recalculates SWA_Relation (e.g. a hardware
+       selection of the application), a value set by Assign does not start a calculation. It must not be used in another
+       ParameterCalculation. Default: a constant parameter (no trigger) -->
+  <op:config name="%SWA_RelationTriggerParamRef%" value="%AID%_P-%TT%00002_R-%TT%0000201" />
 
   <ManufacturerData>
     <Manufacturer RefId="M-00FA">
@@ -32,6 +36,14 @@
                   <Enumeration Text="Aktiv" Value="1" Id="%ENID%" />
                   <Enumeration Text="Funktionslos" Value="2" Id="%ENID%" />
                 </TypeRestriction>
+              </ParameterType>
+              <!-- synchronous switching: number of the main channel, 0 = not synchronous -->
+              <ParameterType Id="%AID%_PT-SWASyncTarget" Name="SWASyncTarget">
+                <TypeNumber SizeInBit="8" Type="unsignedInt" minInclusive="0" maxInclusive="255" />
+              </ParameterType>
+              <!-- synchronous switching: bit mask of the channels synchronous to a main channel -->
+              <ParameterType Id="%AID%_PT-SWASyncFollowers" Name="SWASyncFollowers">
+                <TypeNumber SizeInBit="32" Type="unsignedInt" minInclusive="0" maxInclusive="4294967295" />
               </ParameterType>
               <ParameterType Id="%AID%_PT-OperationMode" Name="OperationMode">
                 <TypeRestriction Base="Value" SizeInBit="1">
@@ -71,9 +83,43 @@
                   <Enumeration Text="Entsperren" Value="3" Id="%ENID%" />
                 </TypeRestriction>
               </ParameterType>
+              <!-- coupling of a channel ("Kanalkopplung"): kind chosen in the channel -->
+              <ParameterType Id="%AID%_PT-SWACouplingType" Name="SWACouplingType">
+                <TypeRestriction Base="Value" SizeInBit="8">
+                  <Enumeration Text="keine" Value="0" Id="%ENID%" />
+                  <Enumeration Text="Synchronisation" Value="1" Id="%ENID%" />
+                </TypeRestriction>
+              </ParameterType>
+              <!-- coupling of a channel for the overview (SWA_RelationLR): 0 none, 1 main channel, 10+k synchronous with channel k
+                   (k = 1..16, A..P) -->
+              <ParameterType Id="%AID%_PT-SWACouplingInfo" Name="SWACouplingInfo">
+                <TypeRestriction Base="Value" SizeInBit="8">
+                  <Enumeration Text="keine" Value="0" Id="%ENID%" />
+                  <Enumeration Text="Hauptkanal" Value="1" Id="%ENID%" />
+                  <Enumeration Text="synchron mit Kanal A" Value="11" Id="%ENID%" />
+                  <Enumeration Text="synchron mit Kanal B" Value="12" Id="%ENID%" />
+                  <Enumeration Text="synchron mit Kanal C" Value="13" Id="%ENID%" />
+                  <Enumeration Text="synchron mit Kanal D" Value="14" Id="%ENID%" />
+                  <Enumeration Text="synchron mit Kanal E" Value="15" Id="%ENID%" />
+                  <Enumeration Text="synchron mit Kanal F" Value="16" Id="%ENID%" />
+                  <Enumeration Text="synchron mit Kanal G" Value="17" Id="%ENID%" />
+                  <Enumeration Text="synchron mit Kanal H" Value="18" Id="%ENID%" />
+                  <Enumeration Text="synchron mit Kanal I" Value="19" Id="%ENID%" />
+                  <Enumeration Text="synchron mit Kanal J" Value="20" Id="%ENID%" />
+                  <Enumeration Text="synchron mit Kanal K" Value="21" Id="%ENID%" />
+                  <Enumeration Text="synchron mit Kanal L" Value="22" Id="%ENID%" />
+                  <Enumeration Text="synchron mit Kanal M" Value="23" Id="%ENID%" />
+                  <Enumeration Text="synchron mit Kanal N" Value="24" Id="%ENID%" />
+                  <Enumeration Text="synchron mit Kanal O" Value="25" Id="%ENID%" />
+                  <Enumeration Text="synchron mit Kanal P" Value="26" Id="%ENID%" />
+                </TypeRestriction>
+              </ParameterType>
             </ParameterTypes>
             <Parameters>
               <Parameter Id="%AID%_P-%TT%00002" Name="CheckForOneChannel" ParameterType="%AID%_PT-CheckBox" Text="" Value="1" Access="None" />
+              <!-- "Kanalkopplung": the own channel and channels that cannot be chosen in the grids of a channel, a disabled checkbox
+                   (always unchecked) -->
+              <Parameter Id="%AID%_P-%TT%00035" Name="DisabledChannelBox" ParameterType="%AID%_PT-CheckBox" Text="nicht verfügbar" Value="0" Access="Read" />
               <!-- hardware with power measurement (AB-SmartHouse variant): no longer evaluated by the module (the measurement is in
                    OFM-PowerSensor), kept for applications that set it -->
               <Parameter Id="%AID%_P-%TT%00004" Name="HardwareVariantCanMeasure" ParameterType="%AID%_PT-OnOffYesNo" Text="" Value="0" Access="None"/>
@@ -96,6 +142,7 @@
             <ParameterRefs>
               <ParameterRef Id="%AID%_UP-%TT%00001_R-%TT%0000101" RefId="%AID%_UP-%TT%00001" />
               <ParameterRef Id="%AID%_P-%TT%00002_R-%TT%0000201" RefId="%AID%_P-%TT%00002" />
+              <ParameterRef Id="%AID%_P-%TT%00035_R-%TT%0003501" RefId="%AID%_P-%TT%00035" />
               <ParameterRef Id="%AID%_UP-%TT%00003_R-%TT%0000301" RefId="%AID%_UP-%TT%00003" />
               <ParameterRef Id="%AID%_P-%TT%00004_R-%TT%0000401" RefId="%AID%_P-%TT%00004" />
               <ParameterRef Id="%AID%_UP-%TT%00015_R-%TT%0001501" RefId="%AID%_UP-%TT%00015" />
@@ -111,6 +158,33 @@
             <ComObjectRefs>
               <ComObjectRef Id="%AID%_O-%TT%00001_R-%TT%0000101" RefId="%AID%_O-%TT%00001" />
             </ComObjectRefs>
+            <!-- synchronous switching: one central calculation for all channels (see SwitchActuatorModule.script.js).
+                 ETS (tested): it does not run calculations that share a parameter, so every parameter is used here only;
+                 a change on the L side runs only LR, no calculation runs after another one. So only LR is used: it derives
+                 the target, mask and first choice (R) from the checkboxes (L), the calculation never changes a checkbox -->
+            <ParameterCalculations>
+              <ParameterCalculation Id="%AID%_PC-%TT%00001" Language="JavaScript" Name="SWA_Relation" LRTransformationFunc="SWA_RelationLR" LRTransformationParameters="{&quot;Count&quot;: %SWA_N%}" RLTransformationFunc="BASE_Nop">
+                <LParameters>
+                  <ParameterRefRef RefId="%SWA_RelationTriggerParamRef%" AliasName="Trigger" />
+                  <ParameterRefRef RefId="%AID%_UP-%TT%00001_R-%TT%0000101" AliasName="Visible" />
+                  <op:include href="SwitchActuatorModule.templ.xml" xpath="//Dynamic/ChannelIndependentBlock/ParameterBlock[@Name='RelationCalcL']/*" type="template" prefix="SWA" IsInner="true" />
+                </LParameters>
+                <RParameters>
+                  <op:include href="SwitchActuatorModule.templ.xml" xpath="//Dynamic/ChannelIndependentBlock/ParameterBlock[@Name='RelationCalcR']/*" type="template" prefix="SWA" IsInner="true" />
+                </RParameters>
+              </ParameterCalculation>
+              <!-- channel activity: copies Ch%C%Active for SWA_Relation and unchecks all sync boxes of a channel that
+                   becomes inactive and all boxes of other channels for it. Its output (checkboxes, copy) is the input of SWA_Relation,
+                   the ETS chains both calculations (cascading, ETS >= 4.2, see the KNX Manufacturer Tool help). RL: nothing to do -->
+              <ParameterCalculation Id="%AID%_PC-%TT%00003" Language="JavaScript" Name="SWA_RelationReset" LRTransformationFunc="SWA_RelationResetLR" LRTransformationParameters="{&quot;Count&quot;: %SWA_N%}" RLTransformationFunc="BASE_Nop">
+                <LParameters>
+                  <op:include href="SwitchActuatorModule.templ.xml" xpath="//Dynamic/ChannelIndependentBlock/ParameterBlock[@Name='RelationResetL']/*" type="template" prefix="SWA" IsInner="true" />
+                </LParameters>
+                <RParameters>
+                  <op:include href="SwitchActuatorModule.templ.xml" xpath="//Dynamic/ChannelIndependentBlock/ParameterBlock[@Name='RelationResetR']/*" type="template" prefix="SWA" IsInner="true" />
+                </RParameters>
+              </ParameterCalculation>
+            </ParameterCalculations>
             <Script>
               <op:include href="SwitchActuatorModule.script.js" type="script" />
             </Script>
@@ -177,12 +251,14 @@
                   </Rows>
                   <Columns>
                     <Column Id="%AID%_PB-nnn_C-1" Width="10%" />
-                    <Column Id="%AID%_PB-nnn_C-2" Width="30%" />
-                    <Column Id="%AID%_PB-nnn_C-3" Width="60%" />
+                    <Column Id="%AID%_PB-nnn_C-2" Width="25%" />
+                    <Column Id="%AID%_PB-nnn_C-3" Width="25%" />
+                    <Column Id="%AID%_PB-nnn_C-4" Width="40%" />
                   </Columns>
                   <ParameterSeparator Id="%AID%_PS-nnn" Cell="1,1" UIHint="Headline" Text="Kanal" />
                   <ParameterSeparator Id="%AID%_PS-nnn" Cell="1,2" UIHint="Headline" Text="Kanalaktivität" />
-                  <ParameterSeparator Id="%AID%_PS-nnn" Cell="1,3" UIHint="Headline" Text="Beschreibung" />
+                  <ParameterSeparator Id="%AID%_PS-nnn" Cell="1,3" UIHint="Headline" Text="Kopplung" />
+                  <ParameterSeparator Id="%AID%_PS-nnn" Cell="1,4" UIHint="Headline" Text="Beschreibung" />
                 </ParameterBlock>
                 <op:include href="SwitchActuatorModule.templ.xml" xpath="//Dynamic/ChannelIndependentBlock/ParameterBlock[@Name='ChannelSelection']/*" type="template" prefix="SWA" IsInner="true" />
               </ParameterBlock>

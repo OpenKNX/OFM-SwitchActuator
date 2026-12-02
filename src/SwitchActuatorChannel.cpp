@@ -14,9 +14,10 @@ SwitchActuatorChannel::~SwitchActuatorChannel()
 
 void SwitchActuatorChannel::processInputKo(GroupObject &ko)
 {
-    if (ParamSWA_ChActive != 1)
+    if (!isChannelActive())
     {
-        logTraceP("processInputKo: channel not active (%u)", ParamSWA_ChActive);
+        // inactive, without function or synchronous (a synchronous channel has no KOs)
+        logTraceP("processInputKo: channel not active (%u, sync %u)", ParamSWA_ChActive, ParamSWA_ChSyncTarget);
         return;
     }
 
@@ -81,15 +82,97 @@ void SwitchActuatorChannel::processSwitchInput(bool newActive)
         // resend status anyway, so a sender repeating its command because a previous status
         // telegram got lost will receive the status again
         logDebugP("New value equals current status, resend status");
-        KoSWA_ChStatus.value(newActive, DPT_Switch);
-
-        if (ParamSWA_ChStatusInverted)
-            KoSWA_ChStatusInverted.value(!newActive, DPT_Switch);
-
+        sendStatus(newActive);
         return;
     }
 
     doSwitch(newActive);
+}
+
+// parameter byte of any channel (synchronous switching needs the parameters of the main channel)
+static uint8_t channelParamByte(uint8_t channelIndex, uint16_t offset)
+{
+    return knx.paramByte(offset + SWA_ParamBlockOffset + channelIndex * SWA_ParamBlockSize);
+}
+
+// "Kanalaktivität" (Ch%C%Active): 0 inactive, 1 active, 2 without function
+#define SWA_CHANNEL_ACTIVE 1
+
+// "Synchron schalten mit" (Ch%C%SyncTarget): 0 not synchronous, n synchronous to channel n (1 based)
+bool SwitchActuatorChannel::isChannelActive()
+{
+    return ParamSWA_ChActive == SWA_CHANNEL_ACTIVE && ParamSWA_ChSyncTarget == 0;
+}
+
+bool SwitchActuatorChannel::isFollower()
+{
+    return ParamSWA_ChActive == SWA_CHANNEL_ACTIVE && ParamSWA_ChSyncTarget > 0;
+}
+
+int8_t SwitchActuatorChannel::mainChannelIndex()
+{
+    if (!isFollower())
+        return -1;
+
+    const uint8_t main = ParamSWA_ChSyncTarget - 1;
+    if (main == _channelIndex || main >= openknxSwitchActuatorModule.visibleChannelCount())
+        return -1;
+
+    // the main channel has to be active itself and must not be synchronous to another channel
+    if (((channelParamByte(main, SWA_ChActive) & SWA_ChActiveMask) >> SWA_ChActiveShift) != SWA_CHANNEL_ACTIVE)
+        return -1;
+    if (channelParamByte(main, SWA_ChSyncTarget) != 0)
+        return -1;
+
+    return main;
+}
+
+void SwitchActuatorChannel::followMain(bool active, bool operationMode)
+{
+    if (_relay == nullptr)
+        return;
+
+    writeOutput(active, operationMode);
+    // no KOs on a synchronous channel, the status is kept for isRelayActive()
+    KoSWA_ChStatus.valueNoSend(active, DPT_Switch);
+}
+
+void SwitchActuatorChannel::writeOutput(bool on, bool operationMode)
+{
+    if (_relay == nullptr)
+        return;
+
+    _relay->set(operationMode ? !on : on);
+}
+
+void SwitchActuatorChannel::switchFollowers(bool active)
+{
+    for (uint8_t i = 0; i < openknxSwitchActuatorModule.visibleChannelCount(); i++)
+    {
+        SwitchActuatorChannel *follower = openknxSwitchActuatorModule.getChannel(i);
+        if (follower != nullptr && follower->mainChannelIndex() == _channelIndex)
+        {
+            logDebugP("Switch synchronous channel %c (active=%u)", 'A' + i, active);
+            follower->followMain(active, ParamSWA_ChOperationMode);
+        }
+    }
+}
+
+void SwitchActuatorChannel::sendStatus(bool active)
+{
+    KoSWA_ChStatus.value(active, DPT_Switch);
+
+    if (ParamSWA_ChStatusInverted)
+        KoSWA_ChStatusInverted.value(!active, DPT_Switch);
+}
+
+void SwitchActuatorChannel::restoreState(bool active)
+{
+    // a synchronous channel is restored together with its main channel
+    if (isFollower())
+        return;
+
+    doSwitch(active, false);
 }
 
 void SwitchActuatorChannel::processLockInput(bool newActive)
@@ -303,6 +386,15 @@ void SwitchActuatorChannel::doSwitch(bool active, bool syncSwitch)
 {
     logDebugP("doSwitch (active=%u, syncSwitch=%u)", active, syncSwitch);
 
+    // a synchronous channel is switched by its main channel (e.g. front button, console)
+    if (isFollower())
+    {
+        const int8_t main = mainChannelIndex();
+        if (main >= 0)
+            openknxSwitchActuatorModule.doSwitchChannel(main, active);
+        return;
+    }
+
     if (active && ParamSWA_ChTurnOnDelayTimeMS > 0)
     {
         turnOnDelayTimer = delayTimerInit();
@@ -324,7 +416,18 @@ void SwitchActuatorChannel::doSwitch(bool active, bool syncSwitch)
 void SwitchActuatorChannel::doSwitchInternal(bool active, bool syncSwitch)
 {
 #if OPENKNX_SWA_CHANNEL_COUNT > 0
-    if (ParamSWA_ChActive != 1)
+    // a synchronous channel never switches on its own, the request goes to its main channel
+    if (isFollower())
+    {
+        const int8_t main = mainChannelIndex();
+        if (main >= 0)
+            openknxSwitchActuatorModule.doSwitchChannel(main, active);
+        else
+            logDebugP("doSwitchInternal: synchronous channel without valid main channel (%u)", ParamSWA_ChSyncTarget);
+        return;
+    }
+
+    if (!isChannelActive())
     {
         logDebugP("doSwitchInternal: Channel not active (%u)", ParamSWA_ChActive);
         return;
@@ -333,18 +436,6 @@ void SwitchActuatorChannel::doSwitchInternal(bool active, bool syncSwitch)
     if (_relay == nullptr)
     {
         logErrorP("No relay driver for channel index %u (hardware channel count %u)", _channelIndex, OPENKNX_SWA_CHANNEL_COUNT);
-        return;
-    }
-
-    // if current channel should be switch in sync with other channel
-    // ignore current channel switch and switch main channel instead
-    if (syncSwitch && ParamSWA_ChSyncSwitch == 1)
-    {
-        if ((_channelIndex) % 3 == 1)
-            openknxSwitchActuatorModule.doSwitchChannel(_channelIndex - 1, active);
-        else if ((_channelIndex) % 3 == 2)
-            openknxSwitchActuatorModule.doSwitchChannel(_channelIndex - 2, active);
-
         return;
     }
 
@@ -362,25 +453,8 @@ void SwitchActuatorChannel::doSwitchInternal(bool active, bool syncSwitch)
         KoSWA_ChStatusInverted.value(!active, DPT_Switch);
     }
 
-    // every third channel can be a sync main channel the next two channels depend on if sync is enabled
-    if (syncSwitch && ((_channelIndex) % 3 == 0))
-    {
-        uint8_t channelUp1Index = _channelIndex + 1;
-        if (channelUp1Index < MIN(ParamSWA_VisibleChannels, OPENKNX_SWA_CHANNEL_COUNT))
-        {
-            bool syncChannelUp1 = (bool)(knx.paramByte(SWA_ChSyncSwitch + SWA_ParamBlockOffset + channelUp1Index * SWA_ParamBlockSize) & SWA_ChSyncSwitchMask);
-            if (syncChannelUp1)
-                openknxSwitchActuatorModule.doSwitchChannel(channelUp1Index, active, false);
-        }
-
-        uint8_t channelUp2Index = _channelIndex + 2;
-        if (channelUp2Index < MIN(ParamSWA_VisibleChannels, OPENKNX_SWA_CHANNEL_COUNT))
-        {
-            bool syncChannelUp2 = (bool)(knx.paramByte(SWA_ChSyncSwitch + SWA_ParamBlockOffset + channelUp2Index * SWA_ParamBlockSize) & SWA_ChSyncSwitchMask);
-            if (syncChannelUp2)
-                openknxSwitchActuatorModule.doSwitchChannel(channelUp2Index, active, false);
-        }
-    }
+    // all channels synchronous to this channel follow (output and status, with the operation mode of this channel)
+    switchFollowers(active);
 #endif
 }
 
@@ -442,15 +516,6 @@ void SwitchActuatorChannel::loop()
 #endif
 }
 
-
-void SwitchActuatorChannel::writeOutput(bool on, bool operationMode)
-{
-    if (_relay == nullptr)
-        return;
-
-    _relay->set(operationMode ? !on : on);
-}
-
 void SwitchActuatorChannel::testRelay(bool active)
 {
     if (_relay != nullptr)
@@ -464,6 +529,10 @@ bool SwitchActuatorChannel::isRelayActive()
 
 void SwitchActuatorChannel::savePower()
 {
+    // a synchronous channel follows the behavior of its main channel
+    if (isFollower())
+        return;
+
     if (ParamSWA_ChBehaviorPowerLoss > 0)
     {
         bool active = ParamSWA_ChBehaviorPowerLoss == 2;
@@ -475,6 +544,10 @@ void SwitchActuatorChannel::savePower()
 
 bool SwitchActuatorChannel::restorePower()
 {
+    // a synchronous channel follows the behavior of its main channel
+    if (isFollower())
+        return true;
+
     if (ParamSWA_ChBehaviorPowerRegain > 0)
     {
         bool active = ParamSWA_ChBehaviorPowerRegain == 2;

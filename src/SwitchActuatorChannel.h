@@ -27,6 +27,11 @@ class SwitchActuatorChannel : public OpenKNX::Channel
     // relay output with the operation mode
     void writeOutput(bool on, bool operationMode);
 
+    // synchronous switching: switch all channels following this main channel
+    void switchFollowers(bool active);
+
+    void sendStatus(bool active);
+
     void doSwitchInternal(bool active, bool syncSwitch = true);
     void processSwitchInput(bool newActive);
     void processLockInput(bool newActive);
@@ -44,8 +49,21 @@ class SwitchActuatorChannel : public OpenKNX::Channel
 
     void doSwitch(bool active, bool syncSwitch = true);
     bool isRelayActive();
+
+    // channel activity ("Kanalaktivität") 0 inactive, 1 active, 2 without function; an active channel with a sync target n switches synchronously to channel n
+    bool isChannelActive();
+    bool isFollower();
+    // index of the main channel of a synchronous channel, -1 if none or invalid
+    // (main channel must be active and must not be this channel)
+    int8_t mainChannelIndex();
+    // a synchronous channel follows its main channel: output and status only, no own logic
+    void followMain(bool active, bool operationMode);
+
     void savePower();
     bool restorePower();
+
+    // restore relay state after restart (from flash)
+    void restoreState(bool active);
 
     // switch relay directly without KNX logic (test mode)
     void testRelay(bool active);

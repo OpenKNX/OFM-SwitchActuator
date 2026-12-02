@@ -37,6 +37,10 @@ class SwitchActuatorModule : public OpenKNX::Module
 
     bool getChannelStatus(uint8_t channelIndex);
 
+    // visible channel by index, nullptr if not visible (synchronous switching)
+    SwitchActuatorChannel *getChannel(uint8_t channelIndex);
+    uint8_t visibleChannelCount();
+
     void writeFlash() override;
     void readFlash(const uint8_t* data, const uint16_t size) override;
     uint16_t flashSize() override;

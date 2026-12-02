@@ -10,6 +10,13 @@
             <op:param name="%Sl%" value="0" asLetter="true" increment="1" />
             <op:param name="%PPP%" value="26" increment="3" digits="3" />
           </op:part>
+          <!-- synchronous switching: one checkbox per channel (the own one is hidden) -->
+          <op:part href="SwitchActuatorModule.sync.part.xml" name="SYNC" instances="%SWA_N%">
+            <op:param name="%SyN%" value="1" increment="1" />
+            <op:param name="%SyL%" value="0" asLetter="true" increment="1" />
+            <op:param name="%SyCC%" value="1" increment="1" digits="2" />
+            <op:param name="%SyID%" value="201" increment="1" digits="3" />
+          </op:part>
           <Static>
             <ParameterTypes>
               <ParameterType Id="%AID%_PT-SLEDFunc" Name="SLEDFunc">
@@ -21,11 +28,22 @@
             <Parameters>
               <Parameter Id="%AID%_P-%TT%%CC%001" Name="Ch%C%Name" ParameterType="%AID%_PT-Text40Byte" Text="Beschreibung des Kanals" Value="" />
               <Parameter Id="%AID%_P-%TT%%CC%051" Name="Ch%C%Number" ParameterType="%AID%_PT-ValueDpt5" Text="Nummer des Kanals" Value="%C%" Access="None" />
-              <Parameter Id="%AID%_P-%TT%%CC%052" Name="Ch%C%SyncSwitchCheck" ParameterType="%AID%_PT-CheckBox" Text="" Value="0" Access="None" />
+              <!-- synchronous switching: channels synchronous to this channel (bit n-1 = channel n), calculated, no memory -->
+              <Parameter Id="%AID%_P-%TT%%CC%073" Name="Ch%C%SyncFollowers" ParameterType="%AID%_PT-SWASyncFollowers" Text="Synchrone Kanäle" Value="0" Access="None" />
+              <!-- synchronous switching: first channel that can be selected (other, active and not synchronous itself), 0 = none -->
+              <Parameter Id="%AID%_P-%TT%%CC%075" Name="Ch%C%SyncFirstChoice" ParameterType="%AID%_PT-SWASyncTarget" Text="Erster wählbarer Kanal" Value="0" Access="None" />
+              <!-- synchronous switching: number of the checked checkbox (also if the selection is not valid), 0 = none, calculated, no memory -->
+              <Parameter Id="%AID%_P-%TT%%CC%074" Name="Ch%C%SyncOwner" ParameterType="%AID%_PT-SWASyncTarget" Text="Synchron mit Kanal (angehakt)" Value="0" Access="None" />
+              <!-- coupling of this channel, calculated by SWA_Relation, no memory: 0 free, 1 main channel of a synchronous group (checked
+                   by another channel), 2 synchronous channel (box checked), 5 not visible or not active -->
+              <!-- copy of Ch%C%Active, written by SWA_RelationReset, input of SWA_Relation (a parameter can be in one calculation
+                   only, so SWA_Relation reads the copy), no memory -->
+              <Parameter Id="%AID%_P-%TT%%CC%082" Name="Ch%C%ActiveCopy" ParameterType="%AID%_PT-SWASyncTarget" Text="Kanalaktivität (Kopie)" Value="0" Access="None" />
+              <Parameter Id="%AID%_P-%TT%%CC%081" Name="Ch%C%CouplingState" ParameterType="%AID%_PT-SWASyncTarget" Text="Kopplung" Value="0" Access="None" />
               <Union SizeInBit="56">
                 <Memory CodeSegment="%AID%_RS-04-00000" Offset="0" BitOffset="0" />
                 <Parameter Id="%AID%_UP-%TT%%CC%002" Name="Ch%C%Active" ParameterType="%AID%_PT-ChannelActive" Offset="0" BitOffset="0" Text="Kanalaktivität" Value="0" />
-                <Parameter Id="%AID%_UP-%TT%%CC%050" Name="Ch%C%SyncSwitch" ParameterType="%AID%_PT-CheckBox" Offset="0" BitOffset="2" Text="Synchron schalten" Value="0" />
+                <!-- bit 2 free: was UP-%TT%%CC%050 "Synchron schalten" (published, replaced by the coupling), do not reuse the id -->
                 <Parameter Id="%AID%_UP-%TT%%CC%003" Name="Ch%C%OperationMode" ParameterType="%AID%_PT-OperationMode" Offset="0" BitOffset="3" Text="Betriebsmodus" Value="0" />
                 <Parameter Id="%AID%_UP-%TT%%CC%008" Name="Ch%C%CentralFunction" ParameterType="%AID%_PT-OnOffYesNo" Offset="0" BitOffset="4" Text="Zentralfunktion" Value="0" />
                 <Parameter Id="%AID%_UP-%TT%%CC%009" Name="Ch%C%StatusSend" ParameterType="%AID%_PT-StatusSend" Offset="0" BitOffset="5" Text="Status senden" Value="0" />
@@ -66,6 +84,16 @@
               </Union>
               <!-- the published ids UP-%TT%%CC%054 to UP-%TT%%CC%068 (send power, current and voltage, measurement in OFM-PowerSensor)
                    are not reused -->
+              <!-- synchronous switching (replaces Ch%C%SyncSwitch): number of the main channel (0 = not synchronous) -->
+              <Union SizeInBit="8">
+                <Memory CodeSegment="%AID%_RS-04-00000" Offset="17" BitOffset="0" />
+                <Parameter Id="%AID%_UP-%TT%%CC%072" Name="Ch%C%SyncTarget" ParameterType="%AID%_PT-SWASyncTarget" Offset="0" BitOffset="0" Text="Synchron zu Kanal" Value="0" Access="None" />
+              </Union>
+              <!-- coupling ("Kanalkopplung"): kind of coupling chosen in this channel, ETS only (SWA_RelationReset unchecks the boxes
+                   of the other kind), and the coupling of the channel for the overview on the page "Kanalauswahl" (SWA_Relation) -->
+              <Parameter Id="%AID%_P-%TT%%CC%083" Name="Ch%C%CouplingType" ParameterType="%AID%_PT-SWACouplingType" Text="Art der Kopplung" Value="0" />
+              <Parameter Id="%AID%_P-%TT%%CC%084" Name="Ch%C%CouplingInfo" ParameterType="%AID%_PT-SWACouplingInfo" Text="Kopplung" Value="0" Access="Read" />
+              <op:usePart name="SYNC" xpath="//Static/Parameters/*" />
               <op:usePart name="SCENE" xpath="//Static/Parameters/*" instanceFrom="1" instanceTo="8" />
             </Parameters>
             <ParameterRefs>
@@ -95,12 +123,17 @@
               <ParameterRef Id="%AID%_UP-%TT%%CC%025_R-%TT%%CC%02501" RefId="%AID%_UP-%TT%%CC%025" />
 
               <op:usePart name="SCENE" xpath="//Static/ParameterRefs/*" instanceFrom="1" instanceTo="8" />
-              <ParameterRef Id="%AID%_UP-%TT%%CC%050_R-%TT%%CC%05001" RefId="%AID%_UP-%TT%%CC%050" Text="Synchron mit Kanal A schalten" />
-              <ParameterRef Id="%AID%_UP-%TT%%CC%050_R-%TT%%CC%05002" RefId="%AID%_UP-%TT%%CC%050" Text="Synchron mit Kanal D schalten" />
-              <ParameterRef Id="%AID%_UP-%TT%%CC%050_R-%TT%%CC%05003" RefId="%AID%_UP-%TT%%CC%050" Text="Synchron mit Kanal G schalten" />
               <ParameterRef Id="%AID%_P-%TT%%CC%051_R-%TT%%CC%05101" RefId="%AID%_P-%TT%%CC%051" />
-              <ParameterRef Id="%AID%_P-%TT%%CC%052_R-%TT%%CC%05201" RefId="%AID%_P-%TT%%CC%052" />
               
+              <ParameterRef Id="%AID%_UP-%TT%%CC%072_R-%TT%%CC%07201" RefId="%AID%_UP-%TT%%CC%072" />
+              <ParameterRef Id="%AID%_P-%TT%%CC%073_R-%TT%%CC%07301" RefId="%AID%_P-%TT%%CC%073" />
+              <ParameterRef Id="%AID%_P-%TT%%CC%074_R-%TT%%CC%07401" RefId="%AID%_P-%TT%%CC%074" />
+              <ParameterRef Id="%AID%_P-%TT%%CC%075_R-%TT%%CC%07501" RefId="%AID%_P-%TT%%CC%075" />
+              <ParameterRef Id="%AID%_P-%TT%%CC%081_R-%TT%%CC%08101" RefId="%AID%_P-%TT%%CC%081" />
+              <ParameterRef Id="%AID%_P-%TT%%CC%082_R-%TT%%CC%08201" RefId="%AID%_P-%TT%%CC%082" />
+              <ParameterRef Id="%AID%_P-%TT%%CC%083_R-%TT%%CC%08301" RefId="%AID%_P-%TT%%CC%083" />
+              <ParameterRef Id="%AID%_P-%TT%%CC%084_R-%TT%%CC%08401" RefId="%AID%_P-%TT%%CC%084" />
+              <op:usePart name="SYNC" xpath="//Static/ParameterRefs/*" />
             </ParameterRefs>
             <ComObjectTable>
               <ComObject Id="%AID%_O-%TT%%CC%001" Name="Ch%C%Switch" Number="%K0%" ObjectSize="1 Bit" Text="Schalten" FunctionText="SA %Z%: Eingang, Schalten" ReadFlag="Disabled" WriteFlag="Enabled" CommunicationFlag="Enabled" TransmitFlag="Disabled" UpdateFlag="Enabled" ReadOnInitFlag="Disabled" DatapointType="DPST-1-1" />
@@ -112,16 +145,48 @@
               <!-- O-%TT%%CC%007 to O-%TT%%CC%009 (published: power, current, voltage, measurement in OFM-PowerSensor): do not reuse the ids -->
             </ComObjectTable>
             <ComObjectRefs>
+              <!-- main channel of a synchronous group (mask P-078 != 0): KOs for the whole group as "SA Gruppe X" -->
               <ComObjectRef Id="%AID%_O-%TT%%CC%001_R-%TT%%CC%00101" RefId="%AID%_O-%TT%%CC%001" Text="{{0:SA %Z%}}: Schalten" TextParameterRefId="%AID%_P-%TT%%CC%001_R-%TT%%CC%00101" />
+              <ComObjectRef Id="%AID%_O-%TT%%CC%001_R-%TT%%CC%00102" RefId="%AID%_O-%TT%%CC%001" Text="{{0:SA Gruppe %Z%}}: Schalten" FunctionText="SA Gruppe %Z%: Eingang, Schalten" TextParameterRefId="%AID%_P-%TT%%CC%001_R-%TT%%CC%00101" />
               <ComObjectRef Id="%AID%_O-%TT%%CC%002_R-%TT%%CC%00201" RefId="%AID%_O-%TT%%CC%002" Text="{{0:SA %Z%}}: Status" TextParameterRefId="%AID%_P-%TT%%CC%001_R-%TT%%CC%00101" />
+              <ComObjectRef Id="%AID%_O-%TT%%CC%002_R-%TT%%CC%00202" RefId="%AID%_O-%TT%%CC%002" Text="{{0:SA Gruppe %Z%}}: Status" FunctionText="SA Gruppe %Z%: Ausgang, Status" TextParameterRefId="%AID%_P-%TT%%CC%001_R-%TT%%CC%00101" />
               <ComObjectRef Id="%AID%_O-%TT%%CC%003_R-%TT%%CC%00301" RefId="%AID%_O-%TT%%CC%003" Text="{{0:SA %Z%}}: Invertierter Status" TextParameterRefId="%AID%_P-%TT%%CC%001_R-%TT%%CC%00101" />
+              <ComObjectRef Id="%AID%_O-%TT%%CC%003_R-%TT%%CC%00302" RefId="%AID%_O-%TT%%CC%003" Text="{{0:SA Gruppe %Z%}}: Invertierter Status" FunctionText="SA Gruppe %Z%: Ausgang, Status invertiert" TextParameterRefId="%AID%_P-%TT%%CC%001_R-%TT%%CC%00101" />
               <ComObjectRef Id="%AID%_O-%TT%%CC%004_R-%TT%%CC%00401" RefId="%AID%_O-%TT%%CC%004" Text="{{0:SA %Z%}}: Sperren" TextParameterRefId="%AID%_P-%TT%%CC%001_R-%TT%%CC%00101" />
+              <ComObjectRef Id="%AID%_O-%TT%%CC%004_R-%TT%%CC%00402" RefId="%AID%_O-%TT%%CC%004" Text="{{0:SA Gruppe %Z%}}: Sperren" FunctionText="SA Gruppe %Z%: Eingang, Sperre" TextParameterRefId="%AID%_P-%TT%%CC%001_R-%TT%%CC%00101" />
               <ComObjectRef Id="%AID%_O-%TT%%CC%005_R-%TT%%CC%00501" RefId="%AID%_O-%TT%%CC%005" Text="{{0:SA %Z%}}: Sperren Status" TextParameterRefId="%AID%_P-%TT%%CC%001_R-%TT%%CC%00101" />
+              <ComObjectRef Id="%AID%_O-%TT%%CC%005_R-%TT%%CC%00502" RefId="%AID%_O-%TT%%CC%005" Text="{{0:SA Gruppe %Z%}}: Sperren Status" FunctionText="SA Gruppe %Z%: Ausgang, Sperre" TextParameterRefId="%AID%_P-%TT%%CC%001_R-%TT%%CC%00101" />
               <ComObjectRef Id="%AID%_O-%TT%%CC%006_R-%TT%%CC%00601" RefId="%AID%_O-%TT%%CC%006" Text="{{0:SA %Z%}}: Szene" TextParameterRefId="%AID%_P-%TT%%CC%001_R-%TT%%CC%00101" />
+              <ComObjectRef Id="%AID%_O-%TT%%CC%006_R-%TT%%CC%00602" RefId="%AID%_O-%TT%%CC%006" Text="{{0:SA Gruppe %Z%}}: Szene" FunctionText="SA Gruppe %Z%: Eingang, Szene" TextParameterRefId="%AID%_P-%TT%%CC%001_R-%TT%%CC%00101" />
             </ComObjectRefs>
+            <!-- synchronous switching: one central calculation for all channels in SwitchActuatorModule.share.xml (SWA_Relation),
+                 its parameters come from the blocks RelationCalcL and RelationCalcR below -->
           </Static>
           <Dynamic>
             <ChannelIndependentBlock>
+              <!-- parameters of this channel in the central calculation SWA_Relation (included by SwitchActuatorModule.share.xml
+                   into its LParameters/RParameters, not part of the user interface) -->
+              <ParameterBlock Id="%AID%_PB-nnn" Name="RelationCalcL">
+                <ParameterRefRef RefId="%AID%_P-%TT%%CC%082_R-%TT%%CC%08201" AliasName="Active%C%" />
+                <op:usePart name="SYNC" xpath="//Static/ParameterCalculations/ParameterCalculation[@Name='Checkboxes']/LParameters/*" />
+              </ParameterBlock>
+              <!-- parameters of this channel in SWA_RelationReset (included by SwitchActuatorModule.share.xml) -->
+              <ParameterBlock Id="%AID%_PB-nnn" Name="RelationResetL">
+                <ParameterRefRef RefId="%AID%_UP-%TT%%CC%002_R-%TT%%CC%00201" AliasName="Active%C%" />
+                <ParameterRefRef RefId="%AID%_P-%TT%%CC%083_R-%TT%%CC%08301" AliasName="Type%C%" />
+              </ParameterBlock>
+              <ParameterBlock Id="%AID%_PB-nnn" Name="RelationResetR">
+                <ParameterRefRef RefId="%AID%_P-%TT%%CC%082_R-%TT%%CC%08201" AliasName="ActiveCopy%C%" />
+                <op:usePart name="SYNC" xpath="//Static/ParameterCalculations/ParameterCalculation[@Name='ResetBoxes']/RParameters/*" />
+              </ParameterBlock>
+              <ParameterBlock Id="%AID%_PB-nnn" Name="RelationCalcR">
+                <ParameterRefRef RefId="%AID%_UP-%TT%%CC%072_R-%TT%%CC%07201" AliasName="Target%C%" />
+                <ParameterRefRef RefId="%AID%_P-%TT%%CC%073_R-%TT%%CC%07301" AliasName="Mask%C%" />
+                <ParameterRefRef RefId="%AID%_P-%TT%%CC%074_R-%TT%%CC%07401" AliasName="SyncOwner%C%" />
+                <ParameterRefRef RefId="%AID%_P-%TT%%CC%075_R-%TT%%CC%07501" AliasName="First%C%" />
+                <ParameterRefRef RefId="%AID%_P-%TT%%CC%081_R-%TT%%CC%08101" AliasName="State%C%" />
+                <ParameterRefRef RefId="%AID%_P-%TT%%CC%084_R-%TT%%CC%08401" AliasName="Info%C%" />
+              </ParameterBlock>
               <!-- one row per channel on the page "Kanalauswahl" (included by SwitchActuatorModule.share.xml) -->
               <ParameterBlock Id="%AID%_PB-nnn" Name="ChannelSelection">
                 <choose ParamRefId="%AID%_UP-%TT%00001_R-%TT%0000101">
@@ -132,13 +197,23 @@
                       </Rows>
                       <Columns>
                         <Column Id="%AID%_PB-nnn_C-1" Width="10%" />
-                        <Column Id="%AID%_PB-nnn_C-2" Width="30%" />
-                        <Column Id="%AID%_PB-nnn_C-3" Width="60%" />
+                        <Column Id="%AID%_PB-nnn_C-2" Width="25%" />
+                        <Column Id="%AID%_PB-nnn_C-3" Width="25%" />
+                        <Column Id="%AID%_PB-nnn_C-4" Width="40%" />
                       </Columns>
                       <ParameterSeparator Id="%AID%_PS-nnn" Cell="1,1" Text="Kanal %Z%" />
                       <ParameterRefRef RefId="%AID%_UP-%TT%%CC%002_R-%TT%%CC%00201" Cell="1,2" HelpContext="%DOC%" />
-                      <ParameterRefRef RefId="%AID%_P-%TT%%CC%001_R-%TT%%CC%00101" Cell="1,3" HelpContext="%DOC%" />
+                      <!-- coupling of the channel, read only, calculated by SWA_Relation -->
+                      <ParameterRefRef RefId="%AID%_P-%TT%%CC%084_R-%TT%%CC%08401" Cell="1,3" HelpContext="SWA-Kanalkopplung-Uebersicht" />
+                      <ParameterRefRef RefId="%AID%_P-%TT%%CC%001_R-%TT%%CC%00101" Cell="1,4" HelpContext="%DOC%" />
                     </ParameterBlock>
+                    <!-- Ch%C%Number places the checkboxes of this channel in the grids of the other channels ("Kanalkopplung"),
+                         so it must be in use for every visible channel, also an inactive one -->
+                    <ParameterRefRef RefId="%AID%_P-%TT%%CC%051_R-%TT%%CC%05101" />
+                    <!-- Ch%C%CouplingState and Ch%C%SyncOwner decide in the grids of the other channels whether this channel can be
+                         chosen, also for an inactive channel (its page is hidden) -->
+                    <ParameterRefRef RefId="%AID%_P-%TT%%CC%081_R-%TT%%CC%08101" />
+                    <ParameterRefRef RefId="%AID%_P-%TT%%CC%074_R-%TT%%CC%07401" />
                   </when>
                 </choose>
               </ParameterBlock>
@@ -149,32 +224,149 @@
                  <choose ParamRefId="%AID%_UP-%TT%%CC%002_R-%TT%%CC%00201">
                   <when test="&gt;0">
                   <ParameterBlock Id="%AID%_PB-nnn" Text="Kanal %Z%: {{0: ...}}" TextParameterRefId="%AID%_P-%TT%%CC%001_R-%TT%%CC%00101" Icon="electric-switch" HelpContext="Empty" ShowInComObjectTree="true">
+                    <!-- parameters only used in choose and ParameterCalculations need an active ParameterRefRef, otherwise the ETS
+                         treats them as not in use and a choose on them matches no when (Ch%C%SyncTarget: empty channel page, value
+                         not downloaded; mask/first choice: no sync checkboxes). Access="None", so they are not displayed -->
+                    <ParameterRefRef RefId="%AID%_P-%TT%%CC%051_R-%TT%%CC%05101" />  <!-- Number (hides the own channel in the sync checkboxes) -->
+                    <ParameterRefRef RefId="%AID%_UP-%TT%%CC%072_R-%TT%%CC%07201" /> <!-- SyncTarget -->
+                    <ParameterRefRef RefId="%AID%_P-%TT%%CC%073_R-%TT%%CC%07301" />  <!-- SyncFollowers (mask) -->
+                    <ParameterRefRef RefId="%AID%_P-%TT%%CC%074_R-%TT%%CC%07401" />  <!-- SyncOwner -->
+                    <ParameterRefRef RefId="%AID%_P-%TT%%CC%075_R-%TT%%CC%07501" />  <!-- SyncFirstChoice -->
+                    <ParameterRefRef RefId="%AID%_P-%TT%%CC%081_R-%TT%%CC%08101" />  <!-- CouplingState -->
+                    <ParameterRefRef RefId="%AID%_P-%TT%%CC%082_R-%TT%%CC%08201" />  <!-- ActiveCopy -->
                     <choose ParamRefId="%AID%_UP-%TT%%CC%002_R-%TT%%CC%00201">
                       <when test="2">
                         <ParameterSeparator Id="%AID%_PS-nnn" Text="Wenn ein Kanal funktionslos geschaltet wird, bleiben alle Parameter und GA-Zuweisungen erhalten, ohne dass der Kanal etwas macht. Dies kann bei einer Fehlersuche sinnvoll sein." />
                       </when>
                       <when test=">0">
-                        <!-- Sync switch -->
-                        <ParameterRefRef RefId="%AID%_P-%TT%%CC%051_R-%TT%%CC%05101" />
-                        <choose ParamRefId="%AID%_P-%TT%%CC%051_R-%TT%%CC%05101">
-                          <when test="1 4 7">
-                            <Assign TargetParamRefRef="%AID%_P-%TT%%CC%052_R-%TT%%CC%05201" Value="0" />
-                          </when>
-                          <when test="2 3">
-                            <ParameterRefRef RefId="%AID%_UP-%TT%%CC%050_R-%TT%%CC%05001" IndentLevel="1" HelpContext="%DOC%" />
-                            <Assign TargetParamRefRef="%AID%_P-%TT%%CC%052_R-%TT%%CC%05201" SourceParamRefRef="%AID%_UP-%TT%%CC%050_R-%TT%%CC%05001" />
-                          </when>
-                          <when test="5 6">
-                            <ParameterRefRef RefId="%AID%_UP-%TT%%CC%050_R-%TT%%CC%05002" IndentLevel="1" HelpContext="%DOC%" />
-                            <Assign TargetParamRefRef="%AID%_P-%TT%%CC%052_R-%TT%%CC%05201" SourceParamRefRef="%AID%_UP-%TT%%CC%050_R-%TT%%CC%05002" />
-                          </when>
-                          <when test="8">
-                            <ParameterRefRef RefId="%AID%_UP-%TT%%CC%050_R-%TT%%CC%05003" IndentLevel="1" HelpContext="%DOC%" />
-                            <Assign TargetParamRefRef="%AID%_P-%TT%%CC%052_R-%TT%%CC%05201" SourceParamRefRef="%AID%_UP-%TT%%CC%050_R-%TT%%CC%05003" />
+                        <!-- Kanalkopplung: synchronous switching. A free channel or a main channel (CouplingState 0, 1) chooses the kind
+                             of coupling and checks the other channels in a grid; a follower (CouplingState 2) shows the checkbox of the
+                             channel that has checked it.
+                             The section ends with a horizontal ruler, only a valid follower has no further sections -->
+                        <choose ParamRefId="%AID%_UP-%TT%00001_R-%TT%0000101">
+                          <when test="&gt;1">
+                            <choose ParamRefId="%AID%_P-%TT%%CC%081_R-%TT%%CC%08101">
+                              <when test="0 1">
+                                <ParameterSeparator Id="%AID%_PS-nnn" Text="Kanalkopplung" UIHint="Headline" />
+                                <ParameterRefRef RefId="%AID%_P-%TT%%CC%083_R-%TT%%CC%08301" IndentLevel="1" HelpContext="SWA-Kanalkopplung" />
+                                <choose ParamRefId="%AID%_P-%TT%%CC%083_R-%TT%%CC%08301">
+                                  <when test="1">
+                                    <!-- grid with 4 channels per row (up to 16 channels): one inline grid per row, shown only if the row has a visible
+                                         channel, so the number of rows follows the number of visible channels -->
+                                    <choose ParamRefId="%AID%_UP-%TT%00001_R-%TT%0000101">
+                                      <when test="&gt;=1">
+                                        <ParameterBlock Id="%AID%_PB-nnn" Name="SyncGrid1" Inline="true" Layout="Grid" HelpContext="SWA-Synchron-schalten">
+                                          <Rows>
+                                            <Row Id="%AID%_PB-nnn_R-1" Name="Row1" />
+                                          </Rows>
+                                          <Columns>
+                                            <Column Id="%AID%_PB-nnn_C-1" Name="Col1" Width="1%" />
+                                            <Column Id="%AID%_PB-nnn_C-2" Name="Col2" Width="10%" />
+                                            <Column Id="%AID%_PB-nnn_C-3" Name="Col3" Width="5%" />
+                                            <Column Id="%AID%_PB-nnn_C-4" Name="Col4" Width="13%" />
+                                            <Column Id="%AID%_PB-nnn_C-5" Name="Col5" Width="10%" />
+                                            <Column Id="%AID%_PB-nnn_C-6" Name="Col6" Width="5%" />
+                                            <Column Id="%AID%_PB-nnn_C-7" Name="Col7" Width="13%" />
+                                            <Column Id="%AID%_PB-nnn_C-8" Name="Col8" Width="10%" />
+                                            <Column Id="%AID%_PB-nnn_C-9" Name="Col9" Width="5%" />
+                                            <Column Id="%AID%_PB-nnn_C-10" Name="Col10" Width="13%" />
+                                            <Column Id="%AID%_PB-nnn_C-11" Name="Col11" Width="10%" />
+                                            <Column Id="%AID%_PB-nnn_C-12" Name="Col12" Width="5%" />
+                                          </Columns>
+                                          <op:usePart name="SYNC" xpath="//Dynamic/ChannelIndependentBlock/ParameterBlock[@Name='SyncCellPart1']/*" />
+                                        </ParameterBlock>
+                                      </when>
+                                    </choose>
+                                    <choose ParamRefId="%AID%_UP-%TT%00001_R-%TT%0000101">
+                                      <when test="&gt;=5">
+                                        <ParameterBlock Id="%AID%_PB-nnn" Name="SyncGrid2" Inline="true" Layout="Grid" HelpContext="SWA-Synchron-schalten">
+                                          <Rows>
+                                            <Row Id="%AID%_PB-nnn_R-1" Name="Row1" />
+                                          </Rows>
+                                          <Columns>
+                                            <Column Id="%AID%_PB-nnn_C-1" Name="Col1" Width="1%" />
+                                            <Column Id="%AID%_PB-nnn_C-2" Name="Col2" Width="10%" />
+                                            <Column Id="%AID%_PB-nnn_C-3" Name="Col3" Width="5%" />
+                                            <Column Id="%AID%_PB-nnn_C-4" Name="Col4" Width="13%" />
+                                            <Column Id="%AID%_PB-nnn_C-5" Name="Col5" Width="10%" />
+                                            <Column Id="%AID%_PB-nnn_C-6" Name="Col6" Width="5%" />
+                                            <Column Id="%AID%_PB-nnn_C-7" Name="Col7" Width="13%" />
+                                            <Column Id="%AID%_PB-nnn_C-8" Name="Col8" Width="10%" />
+                                            <Column Id="%AID%_PB-nnn_C-9" Name="Col9" Width="5%" />
+                                            <Column Id="%AID%_PB-nnn_C-10" Name="Col10" Width="13%" />
+                                            <Column Id="%AID%_PB-nnn_C-11" Name="Col11" Width="10%" />
+                                            <Column Id="%AID%_PB-nnn_C-12" Name="Col12" Width="5%" />
+                                          </Columns>
+                                          <op:usePart name="SYNC" xpath="//Dynamic/ChannelIndependentBlock/ParameterBlock[@Name='SyncCellPart2']/*" />
+                                        </ParameterBlock>
+                                      </when>
+                                    </choose>
+                                    <choose ParamRefId="%AID%_UP-%TT%00001_R-%TT%0000101">
+                                      <when test="&gt;=9">
+                                        <ParameterBlock Id="%AID%_PB-nnn" Name="SyncGrid3" Inline="true" Layout="Grid" HelpContext="SWA-Synchron-schalten">
+                                          <Rows>
+                                            <Row Id="%AID%_PB-nnn_R-1" Name="Row1" />
+                                          </Rows>
+                                          <Columns>
+                                            <Column Id="%AID%_PB-nnn_C-1" Name="Col1" Width="1%" />
+                                            <Column Id="%AID%_PB-nnn_C-2" Name="Col2" Width="10%" />
+                                            <Column Id="%AID%_PB-nnn_C-3" Name="Col3" Width="5%" />
+                                            <Column Id="%AID%_PB-nnn_C-4" Name="Col4" Width="13%" />
+                                            <Column Id="%AID%_PB-nnn_C-5" Name="Col5" Width="10%" />
+                                            <Column Id="%AID%_PB-nnn_C-6" Name="Col6" Width="5%" />
+                                            <Column Id="%AID%_PB-nnn_C-7" Name="Col7" Width="13%" />
+                                            <Column Id="%AID%_PB-nnn_C-8" Name="Col8" Width="10%" />
+                                            <Column Id="%AID%_PB-nnn_C-9" Name="Col9" Width="5%" />
+                                            <Column Id="%AID%_PB-nnn_C-10" Name="Col10" Width="13%" />
+                                            <Column Id="%AID%_PB-nnn_C-11" Name="Col11" Width="10%" />
+                                            <Column Id="%AID%_PB-nnn_C-12" Name="Col12" Width="5%" />
+                                          </Columns>
+                                          <op:usePart name="SYNC" xpath="//Dynamic/ChannelIndependentBlock/ParameterBlock[@Name='SyncCellPart3']/*" />
+                                        </ParameterBlock>
+                                      </when>
+                                    </choose>
+                                    <choose ParamRefId="%AID%_UP-%TT%00001_R-%TT%0000101">
+                                      <when test="&gt;=13">
+                                        <ParameterBlock Id="%AID%_PB-nnn" Name="SyncGrid4" Inline="true" Layout="Grid" HelpContext="SWA-Synchron-schalten">
+                                          <Rows>
+                                            <Row Id="%AID%_PB-nnn_R-1" Name="Row1" />
+                                          </Rows>
+                                          <Columns>
+                                            <Column Id="%AID%_PB-nnn_C-1" Name="Col1" Width="1%" />
+                                            <Column Id="%AID%_PB-nnn_C-2" Name="Col2" Width="10%" />
+                                            <Column Id="%AID%_PB-nnn_C-3" Name="Col3" Width="5%" />
+                                            <Column Id="%AID%_PB-nnn_C-4" Name="Col4" Width="13%" />
+                                            <Column Id="%AID%_PB-nnn_C-5" Name="Col5" Width="10%" />
+                                            <Column Id="%AID%_PB-nnn_C-6" Name="Col6" Width="5%" />
+                                            <Column Id="%AID%_PB-nnn_C-7" Name="Col7" Width="13%" />
+                                            <Column Id="%AID%_PB-nnn_C-8" Name="Col8" Width="10%" />
+                                            <Column Id="%AID%_PB-nnn_C-9" Name="Col9" Width="5%" />
+                                            <Column Id="%AID%_PB-nnn_C-10" Name="Col10" Width="13%" />
+                                            <Column Id="%AID%_PB-nnn_C-11" Name="Col11" Width="10%" />
+                                            <Column Id="%AID%_PB-nnn_C-12" Name="Col12" Width="5%" />
+                                          </Columns>
+                                          <op:usePart name="SYNC" xpath="//Dynamic/ChannelIndependentBlock/ParameterBlock[@Name='SyncCellPart4']/*" />
+                                        </ParameterBlock>
+                                      </when>
+                                    </choose>
+                                  </when>
+                                </choose>
+                                <ParameterSeparator Id="%AID%_PS-nnn" Text="" UIHint="HorizontalRuler" />
+                              </when>
+                              <when test="2">
+                                <ParameterSeparator Id="%AID%_PS-nnn" Text="Kanalkopplung" UIHint="Headline" />
+                                <op:usePart name="SYNC" xpath="//Dynamic/ChannelIndependentBlock/ParameterBlock[@Name='SyncOwnerPart']/*" />
+                                <choose ParamRefId="%AID%_UP-%TT%%CC%072_R-%TT%%CC%07201">
+                                  <when test="0">
+                                    <ParameterSeparator Id="%AID%_PS-nnn" Text="" UIHint="HorizontalRuler" />
+                                  </when>
+                                </choose>
+                              </when>
+                            </choose>
                           </when>
                         </choose>
 
-                        <choose ParamRefId="%AID%_P-%TT%%CC%052_R-%TT%%CC%05201">
+                        <choose ParamRefId="%AID%_UP-%TT%%CC%072_R-%TT%%CC%07201">
                           <when test="0">
                                 <ParameterSeparator Id="%AID%_PS-nnn" Text="Schaltfunktionen" UIHint="Headline" />
                                 <ParameterRefRef RefId="%AID%_UP-%TT%%CC%003_R-%TT%%CC%00301" IndentLevel="1" HelpContext="%DOC%" />
@@ -228,12 +420,26 @@
                                 <ParameterRefRef RefId="%AID%_UP-%TT%%CC%009_R-%TT%%CC%00901" IndentLevel="1" HelpContext="%DOC%" />
                                 <choose ParamRefId="%AID%_UP-%TT%%CC%009_R-%TT%%CC%00901">
                                   <when test=">0">
-                                    <ComObjectRefRef RefId="%AID%_O-%TT%%CC%002_R-%TT%%CC%00201" />
+                                    <choose ParamRefId="%AID%_P-%TT%%CC%073_R-%TT%%CC%07301">
+                                      <when test="0">
+                                        <ComObjectRefRef RefId="%AID%_O-%TT%%CC%002_R-%TT%%CC%00201" />
+                                      </when>
+                                      <when test="!=0">
+                                        <ComObjectRefRef RefId="%AID%_O-%TT%%CC%002_R-%TT%%CC%00202" />
+                                      </when>
+                                    </choose>
 
                                     <ParameterRefRef RefId="%AID%_UP-%TT%%CC%012_R-%TT%%CC%01201" IndentLevel="1" HelpContext="%DOC%" />
                                     <choose ParamRefId="%AID%_UP-%TT%%CC%012_R-%TT%%CC%01201">
                                       <when test="1">
-                                        <ComObjectRefRef RefId="%AID%_O-%TT%%CC%003_R-%TT%%CC%00301" />
+                                        <choose ParamRefId="%AID%_P-%TT%%CC%073_R-%TT%%CC%07301">
+                                          <when test="0">
+                                            <ComObjectRefRef RefId="%AID%_O-%TT%%CC%003_R-%TT%%CC%00301" />
+                                          </when>
+                                          <when test="!=0">
+                                            <ComObjectRefRef RefId="%AID%_O-%TT%%CC%003_R-%TT%%CC%00302" />
+                                          </when>
+                                        </choose>
                                       </when>
                                     </choose>
 
@@ -267,9 +473,19 @@
                             <ParameterRefRef RefId="%AID%_UP-%TT%%CC%017_R-%TT%%CC%01701" IndentLevel="1" />
                             <ParameterRefRef RefId="%AID%_UP-%TT%%CC%018_R-%TT%%CC%01801" IndentLevel="1" HelpContext="%DOC%" />
 
-                            <ComObjectRefRef RefId="%AID%_O-%TT%%CC%001_R-%TT%%CC%00101" />
-                            <ComObjectRefRef RefId="%AID%_O-%TT%%CC%004_R-%TT%%CC%00401" />
-                            <ComObjectRefRef RefId="%AID%_O-%TT%%CC%005_R-%TT%%CC%00501" />
+                            <!-- a main channel switches the whole group: "SA Gruppe X" -->
+                            <choose ParamRefId="%AID%_P-%TT%%CC%073_R-%TT%%CC%07301">
+                              <when test="0">
+                                <ComObjectRefRef RefId="%AID%_O-%TT%%CC%001_R-%TT%%CC%00101" />
+                                <ComObjectRefRef RefId="%AID%_O-%TT%%CC%004_R-%TT%%CC%00401" />
+                                <ComObjectRefRef RefId="%AID%_O-%TT%%CC%005_R-%TT%%CC%00501" />
+                              </when>
+                              <when test="!=0">
+                                <ComObjectRefRef RefId="%AID%_O-%TT%%CC%001_R-%TT%%CC%00102" />
+                                <ComObjectRefRef RefId="%AID%_O-%TT%%CC%004_R-%TT%%CC%00402" />
+                                <ComObjectRefRef RefId="%AID%_O-%TT%%CC%005_R-%TT%%CC%00502" />
+                              </when>
+                            </choose>
                             <!-- Stair light -->
                             <choose ParamRefId="%AID%_UP-%TT%%CC%017_R-%TT%%CC%01701">
                               <when test="1">
@@ -331,7 +547,14 @@
                                   <op:usePart name="SCENE" xpath="//Dynamic/ChannelIndependentBlock/ParameterBlock[@Name='SzenePart']/*[position() &gt; 1]" instanceFrom="1" instanceTo="1" />
                                   <op:usePart name="SCENE" xpath="//Dynamic/ChannelIndependentBlock/ParameterBlock[@Name='SzenePart']/*" instanceFrom="2" instanceTo="8" />
 
-                                  <ComObjectRefRef RefId="%AID%_O-%TT%%CC%006_R-%TT%%CC%00601" />
+                                  <choose ParamRefId="%AID%_P-%TT%%CC%073_R-%TT%%CC%07301">
+                                    <when test="0">
+                                      <ComObjectRefRef RefId="%AID%_O-%TT%%CC%006_R-%TT%%CC%00601" />
+                                    </when>
+                                    <when test="!=0">
+                                      <ComObjectRefRef RefId="%AID%_O-%TT%%CC%006_R-%TT%%CC%00602" />
+                                    </when>
+                                  </choose>
                                 </ParameterBlock>
                               </when>
                             </choose>
