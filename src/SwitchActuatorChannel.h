@@ -4,12 +4,15 @@
 #include "Drivers/SwaDrivers.h"
 #include "knxprod.h"
 
-// The power measurement is a module of its own (OFM-PowerSensor, prefix PWR), there is no C++ interface to it: the load
-// monitoring (load states with alarm KOs) stays in PWR and does not switch the channel (connect an alarm KO to the lock KO
-// of the channel).
+// The power measurement is a module of its own (OFM-PowerSensor, prefix PWR), there is no C++ interface to it: the roller
+// shutter reads its motor current from a KO ("Bestehendes KO verwenden", SwitchActuatorShutter.cpp), the load monitoring (load states
+// with alarm KOs) stays in PWR and does not switch the channel (connect an alarm KO to the lock KO of the channel).
 // Operating hours counters are in OFM-Meter (e.g. with the status KO of the channel as existing KO).
 
 #define SWITCH_DEBOUNCE 250
+
+// roller shutter position or slat position in the flash: unknown
+#define SWA_SHUTTER_FLASH_UNKNOWN 255
 
 class SwitchActuatorChannel : public OpenKNX::Channel
 {
@@ -48,6 +51,88 @@ class SwitchActuatorChannel : public OpenKNX::Channel
     // relay output with the operation mode, remembers when it was switched off
     void writeOutput(bool on, bool operationMode);
     bool isLocked();
+
+    // roller shutter ("Rollladen", see SwitchActuatorShutter.cpp): the owner of an interlocked pair drives both relays
+    enum ShutterDir : uint8_t
+    {
+        SH_STOP,
+        SH_UP,
+        SH_DOWN,
+    };
+    bool _shutter = false;            // this channel is the owner of a roller shutter
+    float _shPos = 0.0f;              // 0 top (open) .. 1 bottom (closed)
+    bool _shPosKnown = false;
+    ShutterDir _shDir = SH_STOP;
+    float _shTarget = -1.0f;          // target position, 0 or 1: end position with the overrun
+    float _shAfterReference = -1.0f;  // position to drive to after the reference run (position was unknown)
+    uint32_t _shOverrunMS = 0;        // time already run in the end position
+    uint32_t _shLastLoop = 0;
+    bool _shMovingSent = false;
+    int8_t _shTopSent = -1;
+    int8_t _shBottomSent = -1;
+    // blind ("Jalousie"): the slats turn first at the start of each movement (down: close, up: open)
+    bool _blind = false;
+    float _slPos = 0.0f;              // 0 open .. 1 closed
+    float _slTarget = -1.0f;          // slat target of a slat movement
+    float _slRestore = -1.0f;         // slat position to restore after a position drive
+    float _slAfterReference = -1.0f;  // slat position to drive to after the reference run
+    int32_t _shStepMS = 0;            // remaining time of a slat step
+    // end position detection by the current ("Automatische Fahrzeitmessung")
+    bool _shAuto = false;             // travel times measured by the current (existing KO or own current KOs)
+    // motor current: existing KOs of the device ("Bestehendes KO verwenden", up and down) or the own KOs
+    // "Motorstrom Auf/Ab" (external measurement); index 0 up, 1 down
+    bool _shCurExternal = false;
+    uint16_t _shCurKo[2] = {0, 0};    // existing KO: KO numbers (0 = none)
+    uint16_t _shCurDelayMS = 0;       // external: delay of the measurement ("Verzögerung der Strommessung")
+    float _shExtCurrent[2] = {0.0f, 0.0f}; // external: last received current in A
+    bool _shExtValid[2] = {false, false};  // external: a current has been received
+    uint16_t shutterCurrentKo(uint16_t number);
+    bool shutterReadCurrent(bool up, float &current);
+    bool _shSwitchOffCurrent = false; // "Relais ausschalten: über Motorstrom"
+    bool _shEndSeen = false;          // end position of this movement already detected
+    uint8_t _tmPhase = 0;             // travel time measurement: 0 off, 1 to the top, 2 down (measures), 3 up (measures)
+    bool _tcValid = false;            // running correction: movement from one end position to the other
+    uint32_t _tmTime[2] = {0, 0};     // measured travel time up, down in ms (0 = not measured)
+    void startTravelMeasure();
+    void shutterEndReached(bool up);
+    bool _shEndDetect = false;
+    uint32_t _shRunMS = 0;            // time the relay of the movement is on
+    uint32_t _shLowMS = 0;            // time the current is below the threshold
+    bool shutterEndDetected(SwitchActuatorChannel *relay, bool up, uint32_t dt);
+    // motor model: start and stop delay ("Einschalt-/Ausschaltverzögerung Motor")
+    bool _mtOn = false;               // a relay of the motor is on
+    bool _mtUp = false;               // direction of the last movement
+    uint32_t _mtOnMS = 0;             // time the relay is on
+    uint32_t _mtCoastMS = 0;          // remaining run on after switching off
+    bool _shStatusPending = false;    // status after the run on
+    uint32_t shutterTravelMS(bool up);
+    int32_t shutterStartDelayMS();
+    int32_t shutterStopDelayMS();
+    void shutterAdvance(float &pos, float &slat, bool up, float ms);
+    void shutterStoppedStatus();
+    void shutterTimedStep(bool down, int32_t relayMS);
+    void processShutterScene(uint8_t sceneNumber);
+    // owner or interlocked channel of a roller shutter
+    bool isShutterRelay();
+    // relay that drives up or down ("Fahrtrichtung")
+    SwitchActuatorChannel *shutterRelay(bool up);
+    bool isShutterMoving();
+    void setupShutter();
+    void loopShutter();
+    // KOs of the owner, false if not a roller shutter KO
+    bool processShutterInput(GroupObject &ko);
+    void processShutterLock(bool lock);
+    void shutterAction(uint8_t action);
+    void shutterStart(ShutterDir dir);
+    void shutterClearTargets();
+    void shutterMove(ShutterDir dir, float target);
+    void shutterGoto(float target);
+    void shutterReference();
+    void slatGoto(float target);
+    void slatStep(bool close);
+    void shutterStop();
+    void shutterFinished();
+    void sendShutterStatus(bool send);
 
     // synchronous switching: set the outputs of all channels following this main channel
     void setOutputGroup(bool on);
@@ -108,4 +193,15 @@ class SwitchActuatorChannel : public OpenKNX::Channel
     void interlockRelease();
     // interlock: relay output off for at least the given time
     bool isOffLongerThan(uint32_t ms);
+
+    // roller shutter: button of a relay (up or down), position for the flash (255 unknown), restore after restart
+    void shutterButton(bool up);
+    uint8_t shutterPositionByte() const;
+    uint8_t shutterSlatByte() const;
+    // measured travel times for the flash (0 = not measured)
+    uint32_t shutterMeasuredMS(bool up) const;
+    void restoreShutterTimes(uint32_t upMS, uint32_t downMS);
+    void restoreShutterPosition(uint8_t value, uint8_t slat);
+    // roller shutter: at rest (relays off, motor run on finished), the position for the flash is final
+    bool isShutterAtRest();
 };

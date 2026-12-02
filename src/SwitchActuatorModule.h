@@ -4,13 +4,20 @@
 #include "hardware.h"
 #include "knxprod.h"
 
-#define OPENKNX_SWA_FLASH_VERSION 0
+// flash content: version, magic word, channel count, relay states (1 bit per channel) (version 0, published in devel),
+// since version 1 additionally per channel: roller shutter position and
+// slat position (1 byte each, 0-200 = 0-100 %, 255 unknown), measured travel times up and down (4 bytes each, ms, 0 = none).
+// Version 1 starts with a flags byte (after the relay states): OPENKNX_SWA_FLASH_FLAG_CLEAN = saved right before a
+// deliberate restart, only then the roller shutter positions are restored. The module does not save on its own,
+// OGM-Common does ("Zyklisches speichern", manual save, before a restart and before the tables are unloaded).
+#define OPENKNX_SWA_FLASH_VERSION 1
 #define OPENKNX_SWA_FLASH_MAGIC_WORD 3441922009
+#define OPENKNX_SWA_FLASH_FLAG_CLEAN 0x01
 #define OPENKNX_LEDFUNC_SWA_STATUS 800
 #define OPENKNX_LEDFUNC_SWA_CHANNEL_STATUS (OPENKNX_LEDFUNC_SWA_STATUS + _channelIndex + 1)
 
 // Relay and temperature sensor hardware is handled by drivers, see SwaDrivers.h. The power measurement is a module of
-// its own (OFM-PowerSensor), there is no C++ interface to it. Operating hours
+// its own (OFM-PowerSensor), the roller shutter reads the motor current from a KO (no C++ interface). Operating hours
 // counters are in OFM-Meter.
 // OPENKNX_SWA_MONOSTABLE: relays are driven by a single, permanently active pin
 // (OPENKNX_SWA_SET_PINS). OPENKNX_SWA_RESET_PINS, OPENKNX_SWA_RESET_ACTIVE_ON and
@@ -48,10 +55,13 @@ class SwitchActuatorModule : public OpenKNX::Module
     int8_t interlockPartner(uint8_t channelIndex);
     // interlock: pause between switching off one channel and switching on the other one (setting of the owner channel)
     uint16_t interlockPauseMS(uint8_t channelIndex);
+    // roller shutter: owner of the roller shutter this channel belongs to (owner or interlocked channel), -1 if none
+    int8_t shutterOwner(uint8_t channelIndex);
 
     void writeFlash() override;
     void readFlash(const uint8_t* data, const uint16_t size) override;
     uint16_t flashSize() override;
+    void processBeforeRestart() override;
 
     void savePower() override;
     bool restorePower() override;
@@ -73,6 +83,8 @@ class SwitchActuatorModule : public OpenKNX::Module
     // interlock: partner of each channel (-1 = none) and the channel that owns the pair (stores the pause)
     int8_t _interlockPartner[OPENKNX_SWA_CHANNEL_COUNT];
     int8_t _interlockOwner[OPENKNX_SWA_CHANNEL_COUNT];
+    // roller shutter: owner of the roller shutter (-1 = none), for the owner and its interlocked channel
+    int8_t _shutterOwner[OPENKNX_SWA_CHANNEL_COUNT];
     void setupInterlock(bool configured);
 
     // device temperature (optional, see SwaDrivers.h)
@@ -84,6 +96,9 @@ class SwitchActuatorModule : public OpenKNX::Module
     bool _temperaturePrimed = false;
     float _temperatureLastSent = 0.0f;
     uint32_t _temperatureCyclicTimer = 0;
+
+    // the next writeFlash is the forced save right before a deliberate restart (roller shutter positions valid)
+    bool _cleanSave = false;
 };
 
 extern SwitchActuatorModule openknxSwitchActuatorModule;

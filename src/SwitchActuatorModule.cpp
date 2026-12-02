@@ -214,6 +214,14 @@ void SwitchActuatorModule::loop()
     processTemperature();
 }
 
+// The module does not save on its own: OGM-Common saves the data of all modules ("Zyklisches speichern", manual save,
+// forced before a restart and before the tables are unloaded). Only a save right before a deliberate restart marks the
+// roller shutter positions as valid, after a power failure or crash they may be outdated and count as unknown.
+void SwitchActuatorModule::processBeforeRestart()
+{
+    _cleanSave = true;
+}
+
 // parameter byte of any channel
 static uint8_t swaChannelParamByte(uint8_t channelIndex, uint16_t offset)
 {
@@ -229,6 +237,7 @@ void SwitchActuatorModule::setupInterlock(bool configured)
     {
         _interlockPartner[i] = -1;
         _interlockOwner[i] = -1;
+        _shutterOwner[i] = -1;
     }
 
     if (!configured)
@@ -259,12 +268,25 @@ void SwitchActuatorModule::setupInterlock(bool configured)
         _interlockOwner[owner] = owner;
         _interlockOwner[partner] = owner;
         logDebugP("Interlock %c with %c", 'A' + owner, 'A' + partner);
+
+        // roller shutter ("Rollladen aktivieren" on the owner)
+        if (swaChannelParamByte(owner, SWA_ChShutterActive) & SWA_ChShutterActiveMask)
+        {
+            _shutterOwner[owner] = owner;
+            _shutterOwner[partner] = owner;
+            logDebugP("Roller shutter %c/%c", 'A' + owner, 'A' + partner);
+        }
     }
 }
 
 int8_t SwitchActuatorModule::interlockPartner(uint8_t channelIndex)
 {
     return channelIndex < OPENKNX_SWA_CHANNEL_COUNT ? _interlockPartner[channelIndex] : -1;
+}
+
+int8_t SwitchActuatorModule::shutterOwner(uint8_t channelIndex)
+{
+    return channelIndex < OPENKNX_SWA_CHANNEL_COUNT ? _shutterOwner[channelIndex] : -1;
 }
 
 uint16_t SwitchActuatorModule::interlockPauseMS(uint8_t channelIndex)
@@ -309,10 +331,12 @@ void SwitchActuatorModule::readFlash(const uint8_t *data, const uint16_t size)
     logDebugP("Reading state from flash");
     logIndentUp();
 
+    // version 0 (published in devel) has only the relay states, they are restored anyway
     uint8_t version = openknx.flash.readByte();
-    if (version != OPENKNX_SWA_FLASH_VERSION)
+    if (version > OPENKNX_SWA_FLASH_VERSION)
     {
         logDebugP("Invalid flash version %u", version);
+        logIndentDown();
         return;
     }
 
@@ -320,21 +344,68 @@ void SwitchActuatorModule::readFlash(const uint8_t *data, const uint16_t size)
     if (magicWord != OPENKNX_SWA_FLASH_MAGIC_WORD)
     {
         logDebugP("Flash content invalid");
+        logIndentDown();
         return;
     }
 
-    uint8_t relayChannelsStored = openknx.flash.readByte();
+    const uint8_t channelsStored = openknx.flash.readByte();
+    const uint8_t channels = MIN(ParamSWA_VisibleChannels, OPENKNX_SWA_CHANNEL_COUNT);
 
-    uint8_t byteValue = 0;
-    for (uint8_t i = 0; i < MIN(relayChannelsStored, MIN(ParamSWA_VisibleChannels, OPENKNX_SWA_CHANNEL_COUNT)); i++)
+    // read all stored bytes, so the following data stays aligned if the channel count has changed
+    const uint8_t relayByteCount = (channelsStored + 7) / 8;
+    uint8_t relayBytes[relayByteCount > 0 ? relayByteCount : 1];
+    for (uint8_t i = 0; i < relayByteCount; i++)
+        relayBytes[i] = openknx.flash.readByte();
+
+    // version 1: flags, per channel roller shutter position, slat position and measured travel times.
+    // Data of another layout (unpublished development states) is ignored.
+    bool layoutValid = false;
+    bool clean = false; // saved right before a deliberate restart (not after a power failure, crash or watchdog)
+    if (version >= 1)
     {
-        uint8_t bitIndex = i % 8;
-        if (bitIndex == 0)
-            byteValue = openknx.flash.readByte();
-
-        channel[i]->restoreState(bitRead(byteValue, bitIndex));
+        const uint16_t expectedSize = 7 + relayByteCount + 10 * channelsStored;
+        layoutValid = size == expectedSize;
+        if (layoutValid)
+            clean = openknx.flash.readByte() & OPENKNX_SWA_FLASH_FLAG_CLEAN;
+        else
+            logDebugP("Unexpected flash size %u (expected %u)", size, expectedSize);
     }
-    
+
+    // relay states: always the saved state
+    for (uint8_t i = 0; i < channelsStored && i < channels; i++)
+        channel[i]->restoreState(bitRead(relayBytes[i / 8], i % 8));
+
+    if (version >= 1)
+    {
+        if (!layoutValid)
+        {
+            logIndentDown();
+            return;
+        }
+        // positions are only valid after a save right before a deliberate restart (not after a power failure or crash)
+        const bool positionsValid = clean;
+        if (!positionsValid)
+            logDebugP("No clean shutdown, roller shutter positions unknown");
+
+        uint8_t positions[channelsStored];
+        for (uint8_t i = 0; i < channelsStored; i++)
+            positions[i] = openknx.flash.readByte();
+        for (uint8_t i = 0; i < channelsStored; i++)
+        {
+            const uint8_t slat = openknx.flash.readByte();
+            if (i < channels && positionsValid)
+                channel[i]->restoreShutterPosition(positions[i], slat);
+        }
+
+        for (uint8_t i = 0; i < channelsStored; i++)
+        {
+            const uint32_t upMS = openknx.flash.readInt();
+            const uint32_t downMS = openknx.flash.readInt();
+            if (i < channels)
+                channel[i]->restoreShutterTimes(upMS, downMS);
+        }
+    }
+
     logIndentDown();
 }
 
@@ -362,12 +433,33 @@ void SwitchActuatorModule::writeFlash()
     if (MIN(ParamSWA_VisibleChannels, OPENKNX_SWA_CHANNEL_COUNT) > 0)
         openknx.flash.writeByte(byteValue);
 
-    logDebugP("Relays state written to flash");
+    // flags: clean = saved right before a deliberate restart (processBeforeRestart), the positions are valid then.
+    // The next save (cyclic, manual, before the tables are unloaded) is not clean again.
+    const bool clean = _cleanSave;
+    _cleanSave = false;
+    openknx.flash.writeByte(clean ? OPENKNX_SWA_FLASH_FLAG_CLEAN : 0);
+
+    // roller shutter position per channel (255: unknown or no roller shutter). A roller shutter that is still moving
+    // during the restart has no final position, it is saved as unknown.
+    for (uint8_t i = 0; i < MIN(ParamSWA_VisibleChannels, OPENKNX_SWA_CHANNEL_COUNT); i++)
+        openknx.flash.writeByte(channel[i]->isShutterAtRest() ? channel[i]->shutterPositionByte() : SWA_SHUTTER_FLASH_UNKNOWN);
+    // slat position of a blind per channel (255: unknown or no blind)
+    for (uint8_t i = 0; i < MIN(ParamSWA_VisibleChannels, OPENKNX_SWA_CHANNEL_COUNT); i++)
+        openknx.flash.writeByte(channel[i]->isShutterAtRest() ? channel[i]->shutterSlatByte() : SWA_SHUTTER_FLASH_UNKNOWN);
+    // measured travel times of a roller shutter per channel (0: not measured)
+    for (uint8_t i = 0; i < MIN(ParamSWA_VisibleChannels, OPENKNX_SWA_CHANNEL_COUNT); i++)
+    {
+        openknx.flash.writeInt(channel[i]->shutterMeasuredMS(true));
+        openknx.flash.writeInt(channel[i]->shutterMeasuredMS(false));
+    }
+
+    logDebugP("Relays state and roller shutter data written to flash%s", clean ? " (clean)" : "");
 }
 
 uint16_t SwitchActuatorModule::flashSize()
 {
-    return 6 + ceil(MIN(ParamSWA_VisibleChannels, OPENKNX_SWA_CHANNEL_COUNT) / 8.0);
+    const uint8_t channels = MIN(ParamSWA_VisibleChannels, OPENKNX_SWA_CHANNEL_COUNT);
+    return 7 + (channels + 7) / 8 + 10 * channels;
 }
 
 void SwitchActuatorModule::savePower()

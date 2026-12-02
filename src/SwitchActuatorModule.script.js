@@ -9,7 +9,7 @@
 //      First<c> (first channel with a sync box in channel c, 0 = none), InterlockChecked<c> (checked interlock box, 0 = none),
 //      InterlockTarget<c> (valid interlocked channel, 0 = none, stored), InterlockOwner<c> (channel that has checked channel c,
 //      0 = none), InterlockFirst<c> (first channel c could be interlocked with, 0 = none), State<c> (coupling of channel c, see
-//      below)
+//      below), ShutterMode<c> (roller shutter: 1 owner, 2 interlocked channel, 0 none; L: Shutter<c> = "Rollladen aktivieren")
 // Sync: the channel with the checked boxes is the main channel, the checked channels follow it. A channel follows only one main
 // channel (the current one is kept while still checked, otherwise the lowest). A selection is valid if both channels are visible,
 // the main channel is active ("without function": not valid) and follows no other channel, and the follower is no main channel and
@@ -88,9 +88,12 @@ function SWA_RelationLR(input, output, context) {
         var valid = m > 0 && k <= visible && state[m] == 1 && syncOwner[m] == 0 && !isMain[k] && lockChecked[k] == 0 && owner[k] == 0;
         targets.push(valid ? m : 0);
     }
+    var shutter = [0];
     var info = [0];
-    for (var m = 1; m <= count; m++)
+    for (var m = 1; m <= count; m++) {
+        shutter.push(0);
         info.push(0);
+    }
     for (var m = 1; m <= count; m++) {
         var mask = 0;
         var first = 0;
@@ -117,19 +120,29 @@ function SWA_RelationLR(input, output, context) {
         SWA_RelationSet(output, "InterlockOwner" + m, owner[m]);
         SWA_RelationSet(output, "InterlockFirst" + m, lockFirst);
         SWA_RelationSet(output, "State" + m, state[m]);
-        // overview on the page "Kanalauswahl" (PT-SWACouplingInfo): main channel, synchronous with k, interlocked with k
-        // (for both channels of the pair)
+        // roller shutter: owner of a valid pair with "Rollladen aktivieren" (1), its interlocked channel (2)
+        if (lockValid && Number(input["Shutter" + m]) == 1) {
+            shutter[m] = 1;
+            shutter[lockBox] = 2;
+        }
+        // overview on the page "Kanalauswahl" (PT-SWACouplingInfo): main channel, synchronous with k, interlocked or roller
+        // shutter / blind with k (for both channels of the pair)
         if (lockValid) {
-            info[m] = 30 + lockBox;
-            info[lockBox] = 30 + m;
+            var kind = 30;
+            if (Number(input["Shutter" + m]) == 1)
+                kind = Number(input["ShutterType" + m]) == 1 ? 70 : 50;
+            info[m] = kind + lockBox;
+            info[lockBox] = kind + m;
         }
         else if (targets[m] > 0)
             info[m] = 10 + targets[m];
         else if (mask > 0 && info[m] == 0)
             info[m] = 1;
     }
-    for (var m = 1; m <= count; m++)
+    for (var m = 1; m <= count; m++) {
+        SWA_RelationSet(output, "ShutterMode" + m, shutter[m]);
         SWA_RelationSet(output, "Info" + m, m <= 16 ? info[m] : 0);
+    }
 }
 
 // sync box in channel c for channel k checked, channel c not inactive

@@ -21,8 +21,18 @@ void SwitchActuatorChannel::processInputKo(GroupObject &ko)
         return;
     }
 
+    // roller shutter: the interlocked channel has no KOs, the owner handles its roller shutter KOs
+    if (isShutterRelay() && !_shutter)
+        return;
+
     logDebugP("processInputKo: channel %u", _channelIndex);
     logIndentUp();
+
+    if (_shutter && processShutterInput(ko))
+    {
+        logIndentDown();
+        return;
+    }
 
     bool newActive;
     switch (ko.asap())
@@ -243,6 +253,10 @@ bool SwitchActuatorChannel::isStairLight()
 
 void SwitchActuatorChannel::sendStatus(bool active)
 {
+    // roller shutter: no status KOs (hidden)
+    if (isShutterRelay())
+        return;
+
     KoSWA_ChStatus.value(active, DPT_Switch);
 
     if (ParamSWA_ChStatusInverted)
@@ -355,6 +369,9 @@ void SwitchActuatorChannel::restoreState(bool active)
 {
     // a synchronous channel is restored together with its main channel
     if (isFollower())
+        return;
+    // a roller shutter stays stopped after a restart (and after an overtemperature)
+    if (isShutterRelay())
         return;
 
     if (active && isStairLight())
@@ -681,17 +698,24 @@ void SwitchActuatorChannel::doSwitchInternal(bool active, bool syncSwitch)
     _reactivatePending = false;
 
     // invert in case of operation mode is opening contact
-    const bool operationMode = ParamSWA_ChOperationMode;
+    // a roller shutter motor is always switched by normally open contacts (the operation mode is hidden then)
+    const bool operationMode = isShutterRelay() ? false : ParamSWA_ChOperationMode;
     logDebugP("Switch %s relay (active=%u, operation mode %u)", _relay->name(), active, operationMode);
     writeOutput(active, operationMode);
 
-    logDebugP("Set channel status %u", active);
-    KoSWA_ChStatus.value(active, DPT_Switch);
-
-    if (ParamSWA_ChStatusInverted)
+    // roller shutter: no status KOs (hidden), the status is kept for isRelayActive()
+    if (isShutterRelay())
+        KoSWA_ChStatus.valueNoSend(active, DPT_Switch);
+    else
     {
-        logDebugP("Set channel inverted status %u", !active);
-        KoSWA_ChStatusInverted.value(!active, DPT_Switch);
+        logDebugP("Set channel status %u", active);
+        KoSWA_ChStatus.value(active, DPT_Switch);
+
+        if (ParamSWA_ChStatusInverted)
+        {
+            logDebugP("Set channel inverted status %u", !active);
+            KoSWA_ChStatusInverted.value(!active, DPT_Switch);
+        }
     }
 
     // all channels synchronous to this channel follow (output and status, with the operation mode of this channel)
@@ -710,6 +734,9 @@ void SwitchActuatorChannel::setup(bool configured)
     {
         if (ParamSWA_ChStatusCyclicTimeMS > 0)
             statusCyclicSendTimer = delayTimerInit();
+
+        // roller shutter (owner of an interlocked pair)
+        setupShutter();
     }
 #endif
 }
@@ -749,7 +776,9 @@ void SwitchActuatorChannel::loop()
 
     // On/off status is sent immediately on change in doSwitchInternal(); here we only handle the
     // cyclic resend through the shared helper so all status outputs use the same mechanism.
-    SwaStatus::sendSwitch(KoSWA_ChStatus, true, isRelayActive(), ParamSWA_ChStatusCyclicTimeMS, statusCyclicSendTimer);
+    // not for a roller shutter (no status KO)
+    if (!isShutterRelay())
+        SwaStatus::sendSwitch(KoSWA_ChStatus, true, isRelayActive(), ParamSWA_ChStatusCyclicTimeMS, statusCyclicSendTimer);
 
 #ifdef OPENKNX_SWA_SWITCH_PINS
     if (ParamSWA_FrontControlInput)
@@ -759,7 +788,12 @@ void SwitchActuatorChannel::loop()
         {
             logDebugP("Button channel %u pressed", _channelIndex + 1);
             switchLastTrigger = delayTimerInit();
-            if (isStairLight())
+            const int8_t shutterOwner = openknxSwitchActuatorModule.shutterOwner(_channelIndex);
+            SwitchActuatorChannel *shutter = shutterOwner >= 0 ? openknxSwitchActuatorModule.getChannel(shutterOwner) : nullptr;
+            if (shutter != nullptr)
+                // roller shutter: the button drives into the direction of its relay, stops a movement
+                shutter->shutterButton(shutter->shutterRelay(true) == this);
+            else if (isStairLight())
                 // button starts (or retriggers) the stair light, switches off if allowed
                 processStairLight(!(isRelayActive() && ParamSWA_ChStairOff));
             else
@@ -772,6 +806,8 @@ void SwitchActuatorChannel::loop()
     if (ParamSWA_FrontControlOutput)
         openknx.gpio.digitalWrite(RELAY_STATUS_PINS[_channelIndex], isRelayActive() ? OPENKNX_SWA_STATUS_ACTIVE_ON : !OPENKNX_SWA_STATUS_ACTIVE_ON);
 #endif
+
+    loopShutter();
 #endif
 }
 
@@ -838,6 +874,14 @@ bool SwitchActuatorChannel::isRelayActive()
 
 void SwitchActuatorChannel::savePower()
 {
+    // roller shutter: stop
+    if (isShutterRelay())
+    {
+        if (_shutter)
+            shutterStop();
+        return;
+    }
+
     // a synchronous channel follows the behavior of its main channel
     if (isFollower())
         return;
@@ -853,6 +897,10 @@ void SwitchActuatorChannel::savePower()
 
 bool SwitchActuatorChannel::restorePower()
 {
+    // roller shutter: stays stopped
+    if (isShutterRelay())
+        return true;
+
     // a synchronous channel follows the behavior of its main channel
     if (isFollower())
         return true;

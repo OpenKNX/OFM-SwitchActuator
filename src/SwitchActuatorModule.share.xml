@@ -4,6 +4,8 @@
   <op:config name="%SWA_NumChannelsDefault%" value="%N%" />
   <op:config name="%SWA_HardwareSelect%" value="0" />
   <op:config name="%SWA_HasFrontControls%" value="0" />
+  <!-- roller shutter: default of "Automatische Fahrzeitmessung" (1 for a device with its own measurement of the motor current) -->
+  <op:config name="%SWA_ShutterAutoMeasureDefault%" value="0" />
   <!-- synchronous switching and interlock: a change of this parameter (ParameterRef id) recalculates SWA_Relation (e.g. a hardware
        selection of the application), a value set by Assign does not start a calculation. It must not be used in another
        ParameterCalculation. Default: a constant parameter (no trigger) -->
@@ -108,6 +110,26 @@
                   <Enumeration Text="Kanäle reaktivieren" Value="1" Id="%ENID%" />
                 </TypeRestriction>
               </ParameterType>
+              <!-- roller shutter: which relay drives up -->
+              <ParameterType Id="%AID%_PT-SWAShutterDirection" Name="SWAShutterDirection">
+                <TypeRestriction Base="Value" SizeInBit="1">
+                  <Enumeration Text="normal" Value="0" Id="%ENID%" />
+                  <Enumeration Text="vertauscht" Value="1" Id="%ENID%" />
+                </TypeRestriction>
+              </ParameterType>
+              <!-- roller shutter: action on lock and unlock -->
+              <ParameterType Id="%AID%_PT-SWAShutterAction" Name="SWAShutterAction">
+                <TypeRestriction Base="Value" SizeInBit="2">
+                  <Enumeration Text="keine Änderung" Value="0" Id="%ENID%" />
+                  <Enumeration Text="Auf" Value="1" Id="%ENID%" />
+                  <Enumeration Text="Ab" Value="2" Id="%ENID%" />
+                  <Enumeration Text="Stopp" Value="3" Id="%ENID%" />
+                </TypeRestriction>
+              </ParameterType>
+              <!-- roller shutter: additional travel time in the end position, percent of the travel time -->
+              <ParameterType Id="%AID%_PT-SWAShutterOverrun" Name="SWAShutterOverrun">
+                <TypeNumber SizeInBit="8" Type="unsignedInt" minInclusive="0" maxInclusive="50" />
+              </ParameterType>
               <!-- coupling of a channel ("Kanalkopplung"): kind chosen in the channel -->
               <ParameterType Id="%AID%_PT-SWACouplingType" Name="SWACouplingType">
                 <TypeRestriction Base="Value" SizeInBit="8">
@@ -117,7 +139,7 @@
                 </TypeRestriction>
               </ParameterType>
               <!-- coupling of a channel for the overview (SWA_RelationLR): 0 none, 1 main channel, 10+k synchronous with channel k,
-                   30+k interlocked with k (k = 1..16, A..P) -->
+                   30+k interlocked with k, 50+k roller shutter with k, 70+k blind with k (k = 1..16, A..P) -->
               <ParameterType Id="%AID%_PT-SWACouplingInfo" Name="SWACouplingInfo">
                 <TypeRestriction Base="Value" SizeInBit="8">
                   <Enumeration Text="keine" Value="0" Id="%ENID%" />
@@ -154,6 +176,108 @@
                   <Enumeration Text="verriegelt mit Kanal N" Value="44" Id="%ENID%" />
                   <Enumeration Text="verriegelt mit Kanal O" Value="45" Id="%ENID%" />
                   <Enumeration Text="verriegelt mit Kanal P" Value="46" Id="%ENID%" />
+                  <Enumeration Text="Rollladen mit Kanal A" Value="51" Id="%ENID%" />
+                  <Enumeration Text="Rollladen mit Kanal B" Value="52" Id="%ENID%" />
+                  <Enumeration Text="Rollladen mit Kanal C" Value="53" Id="%ENID%" />
+                  <Enumeration Text="Rollladen mit Kanal D" Value="54" Id="%ENID%" />
+                  <Enumeration Text="Rollladen mit Kanal E" Value="55" Id="%ENID%" />
+                  <Enumeration Text="Rollladen mit Kanal F" Value="56" Id="%ENID%" />
+                  <Enumeration Text="Rollladen mit Kanal G" Value="57" Id="%ENID%" />
+                  <Enumeration Text="Rollladen mit Kanal H" Value="58" Id="%ENID%" />
+                  <Enumeration Text="Rollladen mit Kanal I" Value="59" Id="%ENID%" />
+                  <Enumeration Text="Rollladen mit Kanal J" Value="60" Id="%ENID%" />
+                  <Enumeration Text="Rollladen mit Kanal K" Value="61" Id="%ENID%" />
+                  <Enumeration Text="Rollladen mit Kanal L" Value="62" Id="%ENID%" />
+                  <Enumeration Text="Rollladen mit Kanal M" Value="63" Id="%ENID%" />
+                  <Enumeration Text="Rollladen mit Kanal N" Value="64" Id="%ENID%" />
+                  <Enumeration Text="Rollladen mit Kanal O" Value="65" Id="%ENID%" />
+                  <Enumeration Text="Rollladen mit Kanal P" Value="66" Id="%ENID%" />
+                  <Enumeration Text="Jalousie mit Kanal A" Value="71" Id="%ENID%" />
+                  <Enumeration Text="Jalousie mit Kanal B" Value="72" Id="%ENID%" />
+                  <Enumeration Text="Jalousie mit Kanal C" Value="73" Id="%ENID%" />
+                  <Enumeration Text="Jalousie mit Kanal D" Value="74" Id="%ENID%" />
+                  <Enumeration Text="Jalousie mit Kanal E" Value="75" Id="%ENID%" />
+                  <Enumeration Text="Jalousie mit Kanal F" Value="76" Id="%ENID%" />
+                  <Enumeration Text="Jalousie mit Kanal G" Value="77" Id="%ENID%" />
+                  <Enumeration Text="Jalousie mit Kanal H" Value="78" Id="%ENID%" />
+                  <Enumeration Text="Jalousie mit Kanal I" Value="79" Id="%ENID%" />
+                  <Enumeration Text="Jalousie mit Kanal J" Value="80" Id="%ENID%" />
+                  <Enumeration Text="Jalousie mit Kanal K" Value="81" Id="%ENID%" />
+                  <Enumeration Text="Jalousie mit Kanal L" Value="82" Id="%ENID%" />
+                  <Enumeration Text="Jalousie mit Kanal M" Value="83" Id="%ENID%" />
+                  <Enumeration Text="Jalousie mit Kanal N" Value="84" Id="%ENID%" />
+                  <Enumeration Text="Jalousie mit Kanal O" Value="85" Id="%ENID%" />
+                  <Enumeration Text="Jalousie mit Kanal P" Value="86" Id="%ENID%" />
+                </TypeRestriction>
+              </ParameterType>
+              <!-- roller shutter: manual travel time in seconds -->
+              <ParameterType Id="%AID%_PT-SWAShutterTravelTime" Name="SWAShutterTravelTime">
+                <TypeNumber SizeInBit="16" Type="unsignedInt" minInclusive="1" maxInclusive="1000" />
+              </ParameterType>
+              <!-- roller shutter with travel time measurement: switch off after the time or by the motor current -->
+              <ParameterType Id="%AID%_PT-SWAShutterSwitchOff" Name="SWAShutterSwitchOff">
+                <TypeRestriction Base="Value" SizeInBit="1">
+                  <Enumeration Text="nach Fahrzeitverlängerung" Value="0" Id="%ENID%" />
+                  <Enumeration Text="über Motorstrom" Value="1" Id="%ENID%" />
+                </TypeRestriction>
+              </ParameterType>
+              <!-- roller shutter: same or different travel time for up and down -->
+              <ParameterType Id="%AID%_PT-SWAShutterTimeMode" Name="SWAShutterTimeMode">
+                <TypeRestriction Base="Value" SizeInBit="1">
+                  <Enumeration Text="gleich" Value="0" Id="%ENID%" />
+                  <Enumeration Text="unterschiedlich" Value="1" Id="%ENID%" />
+                </TypeRestriction>
+              </ParameterType>
+              <!-- roller shutter: relay time of the short-time operation ("Kurzzeitbetrieb") in ms -->
+              <ParameterType Id="%AID%_PT-SWAShutterShortTime" Name="SWAShutterShortTime">
+                <TypeNumber SizeInBit="16" Type="unsignedInt" minInclusive="50" maxInclusive="5000" />
+              </ParameterType>
+              <!-- roller shutter: start and stop delay of the motor, value = ms / 10 -->
+              <ParameterType Id="%AID%_PT-SWAShutterMotorDelay" Name="SWAShutterMotorDelay">
+                <TypeRestriction Base="Value" SizeInBit="8">
+                  <Enumeration Text="keine" Value="0" Id="%ENID%" />
+                  <Enumeration Text="50 ms" Value="5" Id="%ENID%" />
+                  <Enumeration Text="100 ms" Value="10" Id="%ENID%" />
+                  <Enumeration Text="150 ms" Value="15" Id="%ENID%" />
+                  <Enumeration Text="200 ms" Value="20" Id="%ENID%" />
+                  <Enumeration Text="250 ms" Value="25" Id="%ENID%" />
+                  <Enumeration Text="300 ms" Value="30" Id="%ENID%" />
+                  <Enumeration Text="400 ms" Value="40" Id="%ENID%" />
+                  <Enumeration Text="500 ms" Value="50" Id="%ENID%" />
+                  <Enumeration Text="750 ms" Value="75" Id="%ENID%" />
+                  <Enumeration Text="1000 ms" Value="100" Id="%ENID%" />
+                </TypeRestriction>
+              </ParameterType>
+              <!-- roller shutter: position in % (scenes) -->
+              <ParameterType Id="%AID%_PT-SWAShutterPercent" Name="SWAShutterPercent">
+                <TypeNumber SizeInBit="8" Type="unsignedInt" minInclusive="0" maxInclusive="100" />
+              </ParameterType>
+              <!-- roller shutter: current threshold of the end position detection in mA -->
+              <ParameterType Id="%AID%_PT-SWAShutterEndCurrent" Name="SWAShutterEndCurrent">
+                <TypeNumber SizeInBit="16" Type="unsignedInt" minInclusive="5" maxInclusive="2000" />
+              </ParameterType>
+              <!-- roller shutter: delay of an external current measurement in ms -->
+              <ParameterType Id="%AID%_PT-SWAShutterCurrentDelay" Name="SWAShutterCurrentDelay">
+                <TypeNumber SizeInBit="16" Type="unsignedInt" minInclusive="0" maxInclusive="5000" />
+              </ParameterType>
+              <!-- roller shutter or blind with slats -->
+              <ParameterType Id="%AID%_PT-SWAShutterType" Name="SWAShutterType">
+                <TypeRestriction Base="Value" SizeInBit="1">
+                  <Enumeration Text="Rollladen" Value="0" Id="%ENID%" />
+                  <Enumeration Text="Jalousie" Value="1" Id="%ENID%" />
+                </TypeRestriction>
+              </ParameterType>
+              <!-- blind: slat turn time in ms, steps for one turn, slats after a position drive -->
+              <ParameterType Id="%AID%_PT-SWABlindTurnTime" Name="SWABlindTurnTime">
+                <TypeNumber SizeInBit="16" Type="unsignedInt" minInclusive="100" maxInclusive="20000" />
+              </ParameterType>
+              <ParameterType Id="%AID%_PT-SWABlindSteps" Name="SWABlindSteps">
+                <TypeNumber SizeInBit="8" Type="unsignedInt" minInclusive="1" maxInclusive="20" />
+              </ParameterType>
+              <ParameterType Id="%AID%_PT-SWABlindSlatRestore" Name="SWABlindSlatRestore">
+                <TypeRestriction Base="Value" SizeInBit="1">
+                  <Enumeration Text="vorherige Stellung wiederherstellen" Value="0" Id="%ENID%" />
+                  <Enumeration Text="Stellung nach der Fahrt beibehalten" Value="1" Id="%ENID%" />
                 </TypeRestriction>
               </ParameterType>
               <!-- interlock: pause between switching off one channel and switching on the other one -->
@@ -169,8 +293,8 @@
               <!-- "Kanalkopplung": the own channel and channels that cannot be chosen in the grids of a channel, a disabled checkbox
                    (always unchecked) -->
               <Parameter Id="%AID%_P-%TT%00035" Name="DisabledChannelBox" ParameterType="%AID%_PT-CheckBox" Text="nicht verfügbar" Value="0" Access="Read" />
-              <!-- hardware with power measurement (AB-SmartHouse variant): no longer evaluated by the module (the measurement is in
-                   OFM-PowerSensor), kept for applications that set it -->
+              <!-- hardware with power measurement (AB-SmartHouse variant): no longer evaluated by the module since 2026-11-28 (the roller
+                   shutter reads the current from a KO, operating hours counters are in OFM-Meter), kept for applications that set it -->
               <Parameter Id="%AID%_P-%TT%00004" Name="HardwareVariantCanMeasure" ParameterType="%AID%_PT-OnOffYesNo" Text="" Value="0" Access="None"/>
               <!-- set by the application (Assign), if the hardware has a temperature sensor -->
               <Parameter Id="%AID%_P-%TT%00019" Name="HardwareVariantHasTemperature" ParameterType="%AID%_PT-OnOffYesNo" Text="" Value="0" Access="None"/>
