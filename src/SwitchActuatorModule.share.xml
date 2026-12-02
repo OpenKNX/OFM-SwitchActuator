@@ -270,6 +270,9 @@
                     <ParameterRefRef RefId="%AID%_UP-%TT%00016_R-%TT%0001601" IndentLevel="1" HelpContext="%DOC%" />
                   </when>
                 </choose>
+
+                <!-- KO "Zentralfunktion", as soon as one channel uses the central function -->
+                <op:include href="SwitchActuatorModule.templ.xml" xpath="//Dynamic/ChannelIndependentBlock/ParameterBlock[@Name='CentralKo']/*" type="template" prefix="SWA" IsInner="true" />
               </ParameterBlock>
               <ParameterBlock Id="%AID%_PB-nnn" Text="Kanalauswahl" Icon="format-list-bulleted-type" HelpContext="BASE-ChannelSelect">
                 <ParameterBlock Id="%AID%_PB-nnn" Inline="true" Layout="Grid">

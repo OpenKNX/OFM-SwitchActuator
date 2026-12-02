@@ -221,6 +221,15 @@
                 <ParameterRefRef RefId="%AID%_P-%TT%%CC%081_R-%TT%%CC%08101" AliasName="State%C%" />
                 <ParameterRefRef RefId="%AID%_P-%TT%%CC%084_R-%TT%%CC%08401" AliasName="Info%C%" />
               </ParameterBlock>
+              <!-- KO "Zentralfunktion" on the page "Allgemein" of the module (included there once per channel), as soon as one
+                   channel uses it. A hidden channel parameter is not in use for the ETS, so its choose matches no when -->
+              <ParameterBlock Id="%AID%_PB-nnn" Name="CentralKo">
+                <choose ParamRefId="%AID%_UP-%TT%%CC%008_R-%TT%%CC%00801">
+                  <when test="1">
+                    <ComObjectRefRef RefId="%AID%_O-%TT%00001_R-%TT%0000101" />
+                  </when>
+                </choose>
+              </ParameterBlock>
               <!-- one row per channel on the page "Kanalauswahl" (included by SwitchActuatorModule.share.xml) -->
               <ParameterBlock Id="%AID%_PB-nnn" Name="ChannelSelection">
                 <choose ParamRefId="%AID%_UP-%TT%00001_R-%TT%0000101">
@@ -554,15 +563,12 @@
                                 <ParameterRefRef RefId="%AID%_P-%TT%00002_R-%TT%0000201" />
                                 <choose ParamRefId="%AID%_P-%TT%00002_R-%TT%0000201">
                                   <when test="!=%N%">
-                                    <!-- not for interlocked channels (CouplingState 3 or 4) -->
+                                    <!-- the KO "Zentralfunktion" is on the page "Allgemein" of the module (block CentralKo).
+                                         Not for interlocked channels (CouplingState 3 or 4): the parameter is not in use then,
+                                         so the block CentralKo does not count this channel either -->
                                     <choose ParamRefId="%AID%_P-%TT%%CC%081_R-%TT%%CC%08101">
                                       <when test="&lt;3">
                                         <ParameterRefRef RefId="%AID%_UP-%TT%%CC%008_R-%TT%%CC%00801" IndentLevel="1" HelpContext="%DOC%" />
-                                        <choose ParamRefId="%AID%_UP-%TT%%CC%008_R-%TT%%CC%00801">
-                                          <when test="1">
-                                            <ComObjectRefRef RefId="%AID%_O-%TT%00001_R-%TT%0000101" />
-                                          </when>
-                                        </choose>
                                       </when>
                                     </choose>
                                   </when>
