@@ -162,8 +162,11 @@ class SwitchActuatorChannel : public OpenKNX::Channel
     void doSwitch(bool active, bool syncSwitch = true);
     bool isRelayActive();
 
-    // channel activity ("Kanalaktivität") 0 inactive, 1 active, 2 without function; an active channel with a sync target n switches synchronously to channel n
+    // channel activity ("Kanalaktivität") 0 deactivated, 1 activated; a suspended channel ("Suspendiert") works like a
+    // deactivated one. An active channel with a sync target n switches synchronously to channel n
     bool isChannelActive();
+    // activated and not suspended (parameters of any channel)
+    static bool isEnabled(uint8_t channelIndex);
     bool isFollower();
     // index of the main channel of a synchronous channel, -1 if none or invalid
     // (main channel must be active and must not be this channel)

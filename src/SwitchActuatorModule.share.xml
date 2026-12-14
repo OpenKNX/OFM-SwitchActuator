@@ -35,11 +35,11 @@
                   <Enumeration Text="8-fach ohne Strommessung" Value="0" Id="%ENID%" />
                 </TypeRestriction>
               </ParameterType>
-              <ParameterType Id="%AID%_PT-ChannelActive" Name="ChannelActive">
-                <TypeRestriction Base="Value" SizeInBit="2">
-                  <Enumeration Text="Inaktiv" Value="0" Id="%ENID%" />
-                  <Enumeration Text="Aktiv" Value="1" Id="%ENID%" />
-                  <Enumeration Text="Funktionslos" Value="2" Id="%ENID%" />
+              <!-- channel activity; the former value 2 "Funktionslos" is the parameter "Suspendiert" (Ch%C%Suspended) since 2026-12-12 -->
+              <ParameterType Id="%AID%_PT-SWAChannelActive" Name="SWAChannelActive">
+                <TypeRestriction Base="Value" SizeInBit="1">
+                  <Enumeration Text="Deaktiviert" Value="0" Id="%ENID%" />
+                  <Enumeration Text="Aktiviert" Value="1" Id="%ENID%" />
                 </TypeRestriction>
               </ParameterType>
               <!-- synchronous switching: number of the main channel, 0 = not synchronous -->
@@ -291,9 +291,6 @@
               <Parameter Id="%AID%_P-%TT%00036" Name="HardwareVariantHasFrontControls" ParameterType="%AID%_PT-CheckBox" Text="" Value="%SWA_HasFrontControls%" Access="None" />
               <!-- the hardware detects the loss of the (bus) voltage: default from %SWA_HasPowerLossDetection% -->
               <Parameter Id="%AID%_P-%TT%00037" Name="HardwareVariantHasPowerLossDetection" ParameterType="%AID%_PT-CheckBox" Text="" Value="%SWA_HasPowerLossDetection%" Access="None" />
-              <!-- "Kanalkopplung": the own channel and channels that cannot be chosen in the grids of a channel, a disabled checkbox
-                   (always unchecked) -->
-              <Parameter Id="%AID%_P-%TT%00035" Name="DisabledChannelBox" ParameterType="%AID%_PT-CheckBox" Text="nicht verfügbar" Value="0" Access="Read" />
               <!-- hardware with power measurement (AB-SmartHouse variant): no longer evaluated by the module since 2026-11-28 (the roller
                    shutter reads the current from a KO, operating hours counters are in OFM-Meter), kept for applications that set it -->
               <Parameter Id="%AID%_P-%TT%00004" Name="HardwareVariantCanMeasure" ParameterType="%AID%_PT-OnOffYesNo" Text="" Value="0" Access="None"/>
@@ -342,7 +339,6 @@
             <ParameterRefs>
               <ParameterRef Id="%AID%_UP-%TT%00001_R-%TT%0000101" RefId="%AID%_UP-%TT%00001" />
               <ParameterRef Id="%AID%_P-%TT%00002_R-%TT%0000201" RefId="%AID%_P-%TT%00002" />
-              <ParameterRef Id="%AID%_P-%TT%00035_R-%TT%0003501" RefId="%AID%_P-%TT%00035" />
               <ParameterRef Id="%AID%_P-%TT%00036_R-%TT%0003601" RefId="%AID%_P-%TT%00036" />
               <ParameterRef Id="%AID%_P-%TT%00037_R-%TT%0003701" RefId="%AID%_P-%TT%00037" />
               <ParameterRef Id="%AID%_UP-%TT%00003_R-%TT%0000301" RefId="%AID%_UP-%TT%00003" />
@@ -586,8 +582,8 @@
                     <Row Id="%AID%_PB-nnn_R-1" />
                   </Rows>
                   <Columns>
-                    <Column Id="%AID%_PB-nnn_C-1" Width="10%" />
-                    <Column Id="%AID%_PB-nnn_C-2" Width="25%" />
+                    <Column Id="%AID%_PB-nnn_C-1" Width="15%" />
+                    <Column Id="%AID%_PB-nnn_C-2" Width="35%" />
                     <Column Id="%AID%_PB-nnn_C-3" Width="25%" />
                     <Column Id="%AID%_PB-nnn_C-4" Width="40%" />
                   </Columns>

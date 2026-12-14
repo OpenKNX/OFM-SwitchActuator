@@ -16,8 +16,8 @@ void SwitchActuatorChannel::processInputKo(GroupObject &ko)
 {
     if (!isChannelActive())
     {
-        // inactive, without function or synchronous (a synchronous channel has no KOs)
-        logTraceP("processInputKo: channel not active (%u, sync %u)", ParamSWA_ChActive, ParamSWA_ChSyncTarget);
+        // deactivated, suspended or synchronous (a synchronous channel has no KOs)
+        logTraceP("processInputKo: channel not active (%u, suspended %u, sync %u)", ParamSWA_ChActive, ParamSWA_ChSuspended, ParamSWA_ChSyncTarget);
         return;
     }
 
@@ -126,18 +126,23 @@ static uint8_t channelParamByte(uint8_t channelIndex, uint16_t offset)
     return knx.paramByte(offset + SWA_ParamBlockOffset + channelIndex * SWA_ParamBlockSize);
 }
 
-// "Kanalaktivität" (Ch%C%Active): 0 inactive, 1 active, 2 without function
-#define SWA_CHANNEL_ACTIVE 1
+// "Kanalaktivität" (Ch%C%Active) 0 deactivated, 1 activated, and "Suspendiert" (Ch%C%Suspended): a suspended channel keeps
+// its settings and KOs in the ETS but works like a deactivated one (formerly "Funktionslos")
+bool SwitchActuatorChannel::isEnabled(uint8_t channelIndex)
+{
+    return ((channelParamByte(channelIndex, SWA_ChActive) & SWA_ChActiveMask) >> SWA_ChActiveShift) == 1 &&
+           ((channelParamByte(channelIndex, SWA_ChSuspended) & SWA_ChSuspendedMask) >> SWA_ChSuspendedShift) == 0;
+}
 
 // "Synchron schalten mit" (Ch%C%SyncTarget): 0 not synchronous, n synchronous to channel n (1 based)
 bool SwitchActuatorChannel::isChannelActive()
 {
-    return ParamSWA_ChActive == SWA_CHANNEL_ACTIVE && ParamSWA_ChSyncTarget == 0;
+    return ParamSWA_ChActive && !ParamSWA_ChSuspended && ParamSWA_ChSyncTarget == 0;
 }
 
 bool SwitchActuatorChannel::isFollower()
 {
-    return ParamSWA_ChActive == SWA_CHANNEL_ACTIVE && ParamSWA_ChSyncTarget > 0;
+    return ParamSWA_ChActive && !ParamSWA_ChSuspended && ParamSWA_ChSyncTarget > 0;
 }
 
 int8_t SwitchActuatorChannel::mainChannelIndex()
@@ -150,7 +155,7 @@ int8_t SwitchActuatorChannel::mainChannelIndex()
         return -1;
 
     // the main channel has to be active itself and must not be synchronous to another channel
-    if (((channelParamByte(main, SWA_ChActive) & SWA_ChActiveMask) >> SWA_ChActiveShift) != SWA_CHANNEL_ACTIVE)
+    if (!isEnabled(main))
         return -1;
     if (channelParamByte(main, SWA_ChSyncTarget) != 0)
         return -1;
@@ -698,7 +703,7 @@ void SwitchActuatorChannel::doSwitchInternal(bool active, bool syncSwitch)
 
     if (!isChannelActive())
     {
-        logDebugP("doSwitchInternal: Channel not active (%u)", ParamSWA_ChActive);
+        logDebugP("doSwitchInternal: Channel not active (%u, suspended %u)", ParamSWA_ChActive, ParamSWA_ChSuspended);
         return;
     }
 

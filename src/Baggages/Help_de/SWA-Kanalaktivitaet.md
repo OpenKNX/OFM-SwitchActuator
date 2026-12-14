@@ -1,16 +1,13 @@
 ﻿### Kanalaktivität
 
-Hier kann man einen SchaltKanal aktivieren.
+Hier kann man einen Schaltkanal aktivieren.
 
-##### Inaktiv
+##### Deaktiviert
 
-Dieser Kanal ist inaktiv. Alle Einstellungen und alle Kommunikaitonsobjekte sind ausgeblendet.
+Dieser Kanal ist deaktiviert. Alle Einstellungen und alle Kommunikationsobjekte sind ausgeblendet. Haken der Kanalkopplung (Synchronisation, Verriegelung) für diesen Kanal werden entfernt.
 
-##### Aktiv
+##### Aktiviert
 
 Dieser Kanal ist aktiv und kann normal parametrisiert werden.
 
-##### Funktionslos
-
-Dieser Kanal ist inaktiv. Er kann vollständig definiert sein und keine Einstellung geht verloren, aber es wird kein Telegramm empfangen oder gesendet. Dies bietet die Möglichkeit, zu Testzwecken einen bereits parametrierten Kanal inaktiv zu setzen, um zu schauen, ob er die Ursache für eventuelles Fehlverhalten im Haus ist. Kann zur Fehlersuche hilfreich sein.
-
+Soll ein fertig parametrierter Kanal vorübergehend nichts tun, zum Beispiel bei der Fehlersuche, wird er auf seiner Kanalseite unter *Kanaldefinition* suspendiert. Einstellungen, Kommunikationsobjekte und Gruppenadressen bleiben dabei erhalten.

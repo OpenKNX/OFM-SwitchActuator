@@ -173,7 +173,7 @@ function SWA_RelationChecked(input, output, count, boxName, checkedName) {
 
 // channel activity and kind of coupling (SWA_RelationReset): copy of the activity for SWA_Relation.
 // A channel that is inactive loses its couplings, all its own sync and interlock boxes and all boxes of other channels for it are
-// unchecked (they do not come back when it is active again). "Art der Kopplung" (Type<c>: 0 none, 1 sync, 2 interlock) keeps
+// unchecked (they do not come back when it is active again). "Kopplung" (Type<c>: 0 none, 1 sync, 2 interlock) keeps
 // only the own boxes of the chosen kind. The ETS then runs SWA_Relation (cascading)
 //   L: Active<c>, Type<c>   R: ActiveCopy<c>, Sync<c>_<k>, Interlock<c>_<k>
 function SWA_RelationResetLR(input, output, context) {

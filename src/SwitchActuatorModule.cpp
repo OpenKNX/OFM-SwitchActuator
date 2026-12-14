@@ -283,8 +283,7 @@ void SwitchActuatorModule::setupInterlock(bool configured)
 
     const uint8_t channels = visibleChannelCount();
     auto active = [](uint8_t i) {
-        return ((swaChannelParamByte(i, SWA_ChActive) & SWA_ChActiveMask) >> SWA_ChActiveShift) == 1 &&
-               swaChannelParamByte(i, SWA_ChSyncTarget) == 0;
+        return SwitchActuatorChannel::isEnabled(i) && swaChannelParamByte(i, SWA_ChSyncTarget) == 0;
     };
     for (uint8_t owner = 0; owner < channels; owner++)
     {
