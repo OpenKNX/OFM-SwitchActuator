@@ -551,16 +551,32 @@ bool SwitchActuatorModule::processCommand(const std::string cmd, bool diagnoseKo
     if (cmd.substr(0, 2) != "sa")
         return false;
 
+    // switch and toggle need the parameters and the group objects: without a configuration the group object table is
+    // not loaded, reading a status group object crashes (the test mode switches the relays directly and works)
+    if (!knx.configured() && (cmd.substr(0, 10) == "sa switch " || cmd.substr(0, 10) == "sa toggle "))
+    {
+        logInfoP("Device not configured, use \"sa test mode\" to test the relays");
+        if (diagnoseKo)
+            openknx.console.writeDiagnoseKo("sa: not configured");
+        return true;
+    }
+
     if (cmd.length() == 13 && cmd.substr(0, 10) == "sa switch ")
     {
         uint8_t channelidx = cmd.at(10) - 'a';
-        uint8_t value = std::stoi(cmd.substr(12, 1));
+        // no std::stoi: it throws on a non-digit, an exception ends in an abort
+        uint8_t value = cmd.at(12) - '0';
         if(channelidx > OPENKNX_SWA_CHANNEL_COUNT - 1 || (value != 0 && value != 1))
         {
             logInfoP("wrong sytnax of command sa switch");
             return true;
         }
-        
+        if (!channel[channelidx]->isChannelActive() && !channel[channelidx]->isFollower())
+        {
+            logInfoP("Channel %c not active", channelidx + 'a');
+            return true;
+        }
+
         logInfoP("Switch Channel %c to %d", channelidx+'a', value);
         channel[channelidx]->doSwitch(value);
 
@@ -572,6 +588,11 @@ bool SwitchActuatorModule::processCommand(const std::string cmd, bool diagnoseKo
         if(channelidx > OPENKNX_SWA_CHANNEL_COUNT - 1)
         {
             logInfoP("wrong sytnax of command sa toggle");
+            return true;
+        }
+        if (!channel[channelidx]->isChannelActive() && !channel[channelidx]->isFollower())
+        {
+            logInfoP("Channel %c not active", channelidx + 'a');
             return true;
         }
 
