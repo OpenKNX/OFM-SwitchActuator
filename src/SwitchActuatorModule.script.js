@@ -1,141 +1,141 @@
 
 // Synchronous switching and interlock, one central calculation for all channels (SWA_Relation in SwitchActuatorModule.share.xml).
-// The checkboxes are the setting, SWA_Relation (LR only) never changes them, only SWA_RelationReset unchecks them:
-//   L: Trigger (e.g. hardware selection), Visible (visible channels), Active<c> (copy ActiveCopy<c> from SWA_RelationReset),
-//      Sync<c>_<k> (checkbox "channel k switches synchronously" in the main channel c, several can be checked),
-//      Interlock<c>_<k> (checkbox "interlocked with channel k" in channel c, only one, the others are hidden then)
-//   R: SyncOwner<c> (channel that has checked channel c for sync, also invalid, 0 = none), Target<c> (valid main channel,
-//      0 = not synchronous, stored for the firmware), Mask<c> (bit j-1: channel j is synchronous to channel c),
-//      First<c> (first channel with a sync box in channel c, 0 = none), InterlockChecked<c> (checked interlock box, 0 = none),
-//      InterlockTarget<c> (valid interlocked channel, 0 = none, stored), InterlockOwner<c> (channel that has checked channel c,
-//      0 = none), InterlockFirst<c> (first channel c could be interlocked with, 0 = none), State<c> (coupling of channel c, see
-//      below), ShutterMode<c> (roller shutter: 1 owner, 2 interlocked channel, 0 none; L: Shutter<c> = "Rollladen aktivieren")
-// Sync: the channel with the checked boxes is the main channel, the checked channels follow it. A channel follows only one main
-// channel (the current one is kept while still checked, otherwise the lowest). A selection is valid if both channels are visible,
-// the main channel is active ("without function": not valid) and follows no other channel, and the follower is no main channel and
-// not interlocked. An invalid selection stays checked and becomes valid again (e.g. other hardware and back).
-// Interlock: the channel with the checked box (owner) and the checked channel form a pair. Both must be visible and active,
-// neither may be synchronous and the checked channel must not be part of another pair.
-// A box of or for an inactive channel is ignored (SWA_RelationReset unchecks them, this is only a safeguard).
-// State<c>: 0 free, 1 main channel (has checked a visible channel for sync), 2 checked by another channel for sync (follower),
-//           3 interlock box checked, 4 checked by another channel for interlock, 5 not visible or not active. Synchronous
-//           switching and interlock exclude each other, the user interface shows only the part that fits the state.
+// The choice in the channels is the setting, SWA_Relation (LR only) never changes it:
+//   L: Trigger (e.g. hardware selection), Visible (visible channels), Active<c> (Ch<c>Active), Type<c> ("Kopplung": 0 none,
+//      1 synchronous, 2 interlock), Channel<c> ("Kanal" of channel c, all channels of the module, 0 = none),
+//      Shutter<c> ("Rollladen/Jalousie aktivieren"), ShutterType<c> (0 roller shutter, 1 blind)
+//   R: Target<c> (valid main channel, 0 = not synchronous, stored for the firmware), Mask<c> (bit j-1: channel j is synchronous
+//      to channel c), InterlockTarget<c> (valid interlocked channel of the owner c, 0 = none, stored), InterlockOwner<c> (owner of
+//      the valid pair with channel c, 0 = none), State<c> (see below), ShutterMode<c> (roller shutter: 1 owner, 2 interlocked
+//      channel, 0 none), Info<c> (overview, PT-SWACouplingInfo)
+// Sync: the follower chooses its main channel, several channels can follow the same one. Interlock: the owner chooses the other
+// channel of the pair. A choice is valid if both channels are visible and active, the chosen channel has no coupling of its own,
+// no other channel has chosen the choosing channel, an interlocked channel is chosen by nobody else and a main channel is not
+// interlocked. SWA_checkCoupling rejects an invalid choice, so it can only come from another hardware (fewer channels), it is
+// ignored then.
+// State<c>: 0 free (also an invalid choice), 1 main channel (valid followers), 2 follower, 3 owner of an interlock,
+//           4 interlocked by another channel, 5 not visible or not active
 function SWA_RelationLR(input, output, context) {
     var count = context.Count;
     var visible = Number(input.Visible);
     if (!(visible >= 1 && visible <= count))
         visible = count;
-    var lockChecked = SWA_RelationChecked(input, output, count, "Interlock", "InterlockChecked");
 
-    // main channel of a sync follower: a visible channel that has checked it, the current one is kept while still checked
-    var syncOwner = [0];
-    for (var k = 1; k <= count; k++) {
-        var o = 0;
-        if (Number(input["Active" + k]) != 0) {
-            var current = Number(output["SyncOwner" + k]);
-            if (current > 0 && current <= visible && current != k && SWA_RelationBox(input, "Sync", current, k))
-                o = current;
-            for (var j = 1; j <= visible && o == 0; j++) {
-                if (j != k && SWA_RelationBox(input, "Sync", j, k))
-                    o = j;
-            }
-        }
-        syncOwner.push(o);
-    }
-    var isMain = [false];
+    var active = [false];
+    var type = [0];
+    var chosen = [0];
     for (var c = 1; c <= count; c++) {
-        var main = false;
-        for (var k = 1; k <= visible; k++) {
-            if (k != c && syncOwner[k] == c)
-                main = true;
+        var a = c <= visible && Number(input["Active" + c]) == 1;
+        var t = a && visible >= 2 ? Number(input["Type" + c]) : 0;
+        if (t != 1 && t != 2)
+            t = 0;
+        var k = t > 0 ? Number(input["Channel" + c]) : 0;
+        if (!(k >= 1 && k <= count))
+            k = 0;
+        if (k == 0)
+            t = 0;
+        active.push(a);
+        type.push(t);
+        chosen.push(k);
+    }
+    // how often a channel is chosen by others (synchronous / interlock)
+    var syncBy = [0];
+    var lockBy = [0];
+    for (var c = 1; c <= count; c++) {
+        syncBy.push(0);
+        lockBy.push(0);
+    }
+    for (var c = 1; c <= count; c++) {
+        var k = chosen[c];
+        if (k > 0 && k != c) {
+            if (type[c] == 1)
+                syncBy[k]++;
+            else
+                lockBy[k]++;
         }
-        isMain.push(main);
     }
 
-    // owner of an interlocked channel: a visible channel that has checked it, the current one is kept while still checked
+    var target = [0];
+    var lockTarget = [0];
     var owner = [0];
-    for (var k = 1; k <= count; k++) {
-        var current = Number(output["InterlockOwner" + k]);
-        var o = 0;
-        if (current > 0 && current <= visible && current != k && lockChecked[current] == k)
-            o = current;
-        for (var j = 1; j <= visible && o == 0; j++) {
-            if (j != k && lockChecked[j] == k)
-                o = j;
-        }
-        owner.push(o);
-    }
-
-    var state = [5];
+    var hint = [0];
     for (var c = 1; c <= count; c++) {
-        var s = 0;
-        if (c > visible || Number(input["Active" + c]) != 1)
-            s = 5;
-        else if (isMain[c])
-            s = 1;
-        else if (syncOwner[c] > 0)
-            s = 2;
-        else if (lockChecked[c] > 0)
-            s = 3;
-        else if (owner[c] > 0)
-            s = 4;
-        state.push(s);
+        target.push(0);
+        lockTarget.push(0);
+        owner.push(0);
+        hint.push(0);
+    }
+    for (var c = 1; c <= count; c++) {
+        var k = chosen[c];
+        if (type[c] == 0)
+            continue;
+        if (k == c)
+            hint[c] = 1;
+        else if (!active[k])
+            hint[c] = 2;
+        else if (type[k] != 0)
+            hint[c] = 3;
+        else if (syncBy[c] + lockBy[c] > 0)
+            hint[c] = 5;
+        else if (type[c] == 2 && syncBy[k] + lockBy[k] > 1)
+            hint[c] = 4;
+        else if (type[c] == 1 && lockBy[k] > 0)
+            hint[c] = 4;
+        else if (type[c] == 1)
+            target[c] = k;
+        else {
+            lockTarget[c] = k;
+            owner[k] = c;
+        }
     }
 
-    var targets = [0];
-    for (var k = 1; k <= count; k++) {
-        var m = syncOwner[k];
-        var valid = m > 0 && k <= visible && state[m] == 1 && syncOwner[m] == 0 && !isMain[k] && lockChecked[k] == 0 && owner[k] == 0;
-        targets.push(valid ? m : 0);
-    }
     var shutter = [0];
     var info = [0];
+    var state = [5];
     for (var m = 1; m <= count; m++) {
         shutter.push(0);
         info.push(0);
     }
     for (var m = 1; m <= count; m++) {
         var mask = 0;
-        var first = 0;
-        var lockFirst = 0;
-        for (var j = 1; j <= visible; j++) {
-            if (j == m)
-                continue;
-            if (targets[j] == m)
+        for (var j = 1; j <= count; j++) {
+            if (target[j] == m)
                 mask += Math.pow(2, j - 1);
-            // sync box shown in channel m: free channel or already checked by m
-            if (first == 0 && (state[j] == 0 || syncOwner[j] == m))
-                first = j;
-            if (lockFirst == 0 && state[j] == 0)
-                lockFirst = j;
         }
-        var lockBox = lockChecked[m];
-        var lockValid = state[m] == 3 && lockBox > 0 && lockBox <= visible && state[lockBox] == 4 && owner[lockBox] == m;
-        SWA_RelationSet(output, "SyncOwner" + m, syncOwner[m]);
-        SWA_RelationSet(output, "Target" + m, targets[m]);
+        var s = 0;
+        if (!active[m])
+            s = 5;
+        else if (mask > 0)
+            s = 1;
+        else if (target[m] > 0)
+            s = 2;
+        else if (lockTarget[m] > 0)
+            s = 3;
+        else if (owner[m] > 0)
+            s = 4;
+        state.push(s);
+        SWA_RelationSet(output, "Target" + m, target[m]);
         SWA_RelationSet(output, "Mask" + m, mask);
-        SWA_RelationSet(output, "First" + m, first);
-        SWA_RelationSet(output, "InterlockChecked" + m, lockBox);
-        SWA_RelationSet(output, "InterlockTarget" + m, lockValid ? lockBox : 0);
+        SWA_RelationSet(output, "InterlockTarget" + m, lockTarget[m]);
         SWA_RelationSet(output, "InterlockOwner" + m, owner[m]);
-        SWA_RelationSet(output, "InterlockFirst" + m, lockFirst);
-        SWA_RelationSet(output, "State" + m, state[m]);
+        SWA_RelationSet(output, "State" + m, s);
+        var lockBox = lockTarget[m];
         // roller shutter: owner of a valid pair with "Rollladen aktivieren" (1), its interlocked channel (2)
-        if (lockValid && Number(input["Shutter" + m]) == 1) {
+        if (lockBox > 0 && Number(input["Shutter" + m]) == 1) {
             shutter[m] = 1;
             shutter[lockBox] = 2;
         }
-        // overview on the page "Kanalauswahl" (PT-SWACouplingInfo): main channel, synchronous with k, interlocked or roller
-        // shutter / blind with k (for both channels of the pair)
-        if (lockValid) {
+        // overview on the page "Kanalauswahl" and on the page of a main channel or an interlocked channel (PT-SWACouplingInfo):
+        // main channel, synchronous with k, interlocked or roller shutter / blind with k (for both channels of the pair)
+        if (lockBox > 0) {
             var kind = 30;
             if (Number(input["Shutter" + m]) == 1)
                 kind = Number(input["ShutterType" + m]) == 1 ? 70 : 50;
             info[m] = kind + lockBox;
             info[lockBox] = kind + m;
         }
-        else if (targets[m] > 0)
-            info[m] = 10 + targets[m];
+        else if (target[m] > 0)
+            info[m] = 10 + target[m];
         else if (mask > 0 && info[m] == 0)
             info[m] = 1;
     }
@@ -145,54 +145,89 @@ function SWA_RelationLR(input, output, context) {
     }
 }
 
-// sync box in channel c for channel k checked, channel c not inactive
-function SWA_RelationBox(input, boxName, c, k) {
-    return Number(input[boxName + c + "_" + k]) == 1 && Number(input["Active" + c]) != 0;
+// coupling ("Kopplung", "Kanal"): rejects an invalid choice like BLE_checkSlotType in OFM-BleObserver, the ETS keeps the previous
+// value. Rejected: the own channel, a channel missing on the hardware, a deactivated channel, a channel coupled itself, a channel already interlocked with another one
+// (or chosen by others for an interlock), coupling a channel that others have chosen, and deactivating a channel that others have
+// chosen. Same rules as SWA_RelationLR.
+//   Visible, Active<c>, Type<c> (0 none, 1 synchronous, 2 interlock), Channel<c> ("Kanal", 0 = none)
+function SWA_checkCoupling(input, changed, prevValue, context) {
+    var m = /^(Active|Type|Channel)(\d+)$/.exec(changed);
+    if (!m)
+        return true;
+    var count = 0;
+    while (input["Type" + (count + 1)] !== undefined)
+        count++;
+    var visible = Number(input.Visible);
+    if (!(visible >= 1 && visible <= count))
+        visible = count;
+    var c = Number(m[2]);
+    if (c > visible)
+        return true;
+    var active = [false];
+    var type = [0];
+    var chosen = [0];
+    for (var i = 1; i <= count; i++) {
+        var a = i <= visible && Number(input["Active" + i]) == 1;
+        var t = a ? Number(input["Type" + i]) : 0;
+        var k = t == 1 || t == 2 ? Number(input["Channel" + i]) : 0;
+        active.push(a);
+        type.push(k > 0 ? t : 0);
+        chosen.push(t > 0 ? k : 0);
+    }
+    if (m[1] == "Active") {
+        if (active[c])
+            return true;
+        for (var j = 1; j <= visible; j++) {
+            if (j != c && chosen[j] == c)
+                return "Kanal " + SWA_letter(j) + " ist mit diesem Kanal gekoppelt. Zuerst dort die Kopplung aufheben.";
+        }
+        return true;
+    }
+    var k = chosen[c];
+    if (!active[c] || k == 0)
+        return true;
+    if (k == c)
+        return "Der eigene Kanal kann nicht gewählt werden.";
+    if (k > visible)
+        return "Kanal " + SWA_letter(k) + " gibt es auf der gewählten Hardware nicht.";
+    if (!active[k])
+        return "Kanal " + SWA_letter(k) + " ist deaktiviert.";
+    if (type[k] != 0)
+        return "Kanal " + SWA_letter(k) + " ist selbst mit Kanal " + SWA_letter(chosen[k]) + " gekoppelt.";
+    for (var j = 1; j <= visible; j++) {
+        if (j == c)
+            continue;
+        if (chosen[j] == c)
+            return "Kanal " + SWA_letter(j) + " ist mit diesem Kanal gekoppelt, dieser Kanal kann deshalb nicht selbst gekoppelt werden.";
+        if (chosen[j] == k && (type[c] == 2 || type[j] == 2))
+            return "Kanal " + SWA_letter(k) + " ist bereits mit Kanal " + SWA_letter(j) + (type[j] == 2 ? " verriegelt." : " gekoppelt.");
+    }
+    return true;
 }
 
-// checked box per channel (index 0 unused); a box for an inactive channel (0) is ignored and hidden, the channel can choose
-// another one (SWA_RelationReset unchecks them, this is only a safeguard). The current one (output <checkedName><c>) is kept
-// while it is still checked
-function SWA_RelationChecked(input, output, count, boxName, checkedName) {
-    var checked = [0];
-    for (var c = 1; c <= count; c++) {
-        var box = 0;
-        if (Number(input["Active" + c]) != 0) {
-            var current = Number(output[checkedName + c]);
-            if (current > 0 && current <= count && current != c && Number(input[boxName + c + "_" + current]) == 1 && Number(input["Active" + current]) != 0)
-                box = current;
-            for (var k = 1; k <= count && box == 0; k++) {
-                if (k != c && Number(input[boxName + c + "_" + k]) == 1 && Number(input["Active" + k]) != 0)
-                    box = k;
-            }
-        }
-        checked.push(box);
-    }
-    return checked;
+function SWA_letter(n) {
+    return String.fromCharCode(64 + n);
 }
 
-// channel activity and kind of coupling (SWA_RelationReset): copy of the activity for SWA_Relation.
-// A channel that is inactive loses its couplings, all its own sync and interlock boxes and all boxes of other channels for it are
-// unchecked (they do not come back when it is active again). "Kopplung" (Type<c>: 0 none, 1 sync, 2 interlock) keeps
-// only the own boxes of the chosen kind. The ETS then runs SWA_Relation (cascading)
-//   L: Active<c>, Type<c>   R: ActiveCopy<c>, Sync<c>_<k>, Interlock<c>_<k>
-function SWA_RelationResetLR(input, output, context) {
-    var count = context.Count;
-    for (var c = 1; c <= count; c++) {
-        var active = Number(input["Active" + c]);
-        var type = Number(input["Type" + c]);
-        SWA_RelationSet(output, "ActiveCopy" + c, active);
-        for (var k = 1; k <= count; k++) {
-            if (active == 0 || type != 1)
-                SWA_RelationSet(output, "Sync" + c + "_" + k, 0);
-            if (active == 0 || type != 2)
-                SWA_RelationSet(output, "Interlock" + c + "_" + k, 0);
-            if (active == 0) {
-                SWA_RelationSet(output, "Sync" + k + "_" + c, 0);
-                SWA_RelationSet(output, "Interlock" + k + "_" + c, 0);
-            }
-        }
-    }
+// title of the channel page (SWA_ChannelTitle<c>): "Kanal A: <description>", "⛔" while suspended (like BASE_MarkInactiveChannel),
+// "Kanal A/B" for the owner of a roller shutter / blind with channel B (its partner has no page). Name of the channel KOs
+// ("<name>: Auf/Ab"): the description, without one "SA A" or "SA A/B"
+//   L: Name, Suspended, ShutterMode (1 owner), InterlockTarget   R: Title, KoName   context: Channel
+function SWA_ChannelTitleLR(input, output, context) {
+    var channel = SWA_letter(Number(context.Channel));
+    var partner = Number(input.InterlockTarget);
+    if (Number(input.ShutterMode) == 1 && partner > 0)
+        channel += "/" + SWA_letter(partner);
+    var name = String(input.Name);
+    var koName = name.length > 0 ? name : "SA " + channel;
+    if (String(output.KoName) != koName)
+        output.KoName = koName;
+    var title = "Kanal " + channel + ": ";
+    if (Number(input.Suspended) == 1)
+        title += "\u26D4 ";
+    title += name.length > 0 ? name : "...";
+    if (String(output.Title) != title)
+        output.Title = title;
 }
 
 // every write on its own, so a failing one does not stop the others

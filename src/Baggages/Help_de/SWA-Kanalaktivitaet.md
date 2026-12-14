@@ -4,7 +4,7 @@ Hier kann man einen Schaltkanal aktivieren.
 
 ##### Deaktiviert
 
-Dieser Kanal ist deaktiviert. Alle Einstellungen und alle Kommunikationsobjekte sind ausgeblendet. Haken der Kanalkopplung (Synchronisation, Verriegelung) für diesen Kanal werden entfernt.
+Dieser Kanal ist deaktiviert. Alle Einstellungen und alle Kommunikationsobjekte sind ausgeblendet. Hat ein anderer Kanal diesen Kanal zur Kopplung (Synchronisation, Verriegelung) gewählt, lehnt die ETS das Deaktivieren ab, zuerst muss die Kopplung dort aufgehoben werden.
 
 ##### Aktiviert
 

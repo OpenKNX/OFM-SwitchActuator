@@ -133,12 +133,231 @@
               <ParameterType Id="%AID%_PT-SWAShutterOverrun" Name="SWAShutterOverrun">
                 <TypeNumber SizeInBit="8" Type="unsignedInt" minInclusive="0" maxInclusive="50" />
               </ParameterType>
-              <!-- coupling of a channel ("Kanalkopplung"): kind chosen in the channel -->
+              <!-- coupling of a channel ("Kanalkopplung"): kind chosen in the follower or the owner of an interlock, the other
+                   channel is chosen in the list "Kanal" (PT-SWACouplingChannel<n>) -->
               <ParameterType Id="%AID%_PT-SWACouplingType" Name="SWACouplingType">
                 <TypeRestriction Base="Value" SizeInBit="8">
                   <Enumeration Text="keine" Value="0" Id="%ENID%" />
                   <Enumeration Text="Synchronisation" Value="1" Id="%ENID%" />
                   <Enumeration Text="Verriegelung" Value="2" Id="%ENID%" />
+                </TypeRestriction>
+              </ParameterType>
+              <!-- list "Kanal" of the coupling for a module with n channels (Ch%C%CouplingChannel uses n = %SWA_N%), always all channels
+                   of the module, SWA_checkCoupling rejects the own channel and channels missing on the hardware -->
+              <ParameterType Id="%AID%_PT-SWACouplingChannel1" Name="SWACouplingChannel1">
+                <TypeRestriction Base="Value" SizeInBit="8">
+                  <Enumeration Text="nicht gewählt" Value="0" Id="%ENID%" />
+                  <Enumeration Text="Kanal A" Value="1" Id="%ENID%" />
+                </TypeRestriction>
+              </ParameterType>
+              <ParameterType Id="%AID%_PT-SWACouplingChannel2" Name="SWACouplingChannel2">
+                <TypeRestriction Base="Value" SizeInBit="8">
+                  <Enumeration Text="nicht gewählt" Value="0" Id="%ENID%" />
+                  <Enumeration Text="Kanal A" Value="1" Id="%ENID%" />
+                  <Enumeration Text="Kanal B" Value="2" Id="%ENID%" />
+                </TypeRestriction>
+              </ParameterType>
+              <ParameterType Id="%AID%_PT-SWACouplingChannel3" Name="SWACouplingChannel3">
+                <TypeRestriction Base="Value" SizeInBit="8">
+                  <Enumeration Text="nicht gewählt" Value="0" Id="%ENID%" />
+                  <Enumeration Text="Kanal A" Value="1" Id="%ENID%" />
+                  <Enumeration Text="Kanal B" Value="2" Id="%ENID%" />
+                  <Enumeration Text="Kanal C" Value="3" Id="%ENID%" />
+                </TypeRestriction>
+              </ParameterType>
+              <ParameterType Id="%AID%_PT-SWACouplingChannel4" Name="SWACouplingChannel4">
+                <TypeRestriction Base="Value" SizeInBit="8">
+                  <Enumeration Text="nicht gewählt" Value="0" Id="%ENID%" />
+                  <Enumeration Text="Kanal A" Value="1" Id="%ENID%" />
+                  <Enumeration Text="Kanal B" Value="2" Id="%ENID%" />
+                  <Enumeration Text="Kanal C" Value="3" Id="%ENID%" />
+                  <Enumeration Text="Kanal D" Value="4" Id="%ENID%" />
+                </TypeRestriction>
+              </ParameterType>
+              <ParameterType Id="%AID%_PT-SWACouplingChannel5" Name="SWACouplingChannel5">
+                <TypeRestriction Base="Value" SizeInBit="8">
+                  <Enumeration Text="nicht gewählt" Value="0" Id="%ENID%" />
+                  <Enumeration Text="Kanal A" Value="1" Id="%ENID%" />
+                  <Enumeration Text="Kanal B" Value="2" Id="%ENID%" />
+                  <Enumeration Text="Kanal C" Value="3" Id="%ENID%" />
+                  <Enumeration Text="Kanal D" Value="4" Id="%ENID%" />
+                  <Enumeration Text="Kanal E" Value="5" Id="%ENID%" />
+                </TypeRestriction>
+              </ParameterType>
+              <ParameterType Id="%AID%_PT-SWACouplingChannel6" Name="SWACouplingChannel6">
+                <TypeRestriction Base="Value" SizeInBit="8">
+                  <Enumeration Text="nicht gewählt" Value="0" Id="%ENID%" />
+                  <Enumeration Text="Kanal A" Value="1" Id="%ENID%" />
+                  <Enumeration Text="Kanal B" Value="2" Id="%ENID%" />
+                  <Enumeration Text="Kanal C" Value="3" Id="%ENID%" />
+                  <Enumeration Text="Kanal D" Value="4" Id="%ENID%" />
+                  <Enumeration Text="Kanal E" Value="5" Id="%ENID%" />
+                  <Enumeration Text="Kanal F" Value="6" Id="%ENID%" />
+                </TypeRestriction>
+              </ParameterType>
+              <ParameterType Id="%AID%_PT-SWACouplingChannel7" Name="SWACouplingChannel7">
+                <TypeRestriction Base="Value" SizeInBit="8">
+                  <Enumeration Text="nicht gewählt" Value="0" Id="%ENID%" />
+                  <Enumeration Text="Kanal A" Value="1" Id="%ENID%" />
+                  <Enumeration Text="Kanal B" Value="2" Id="%ENID%" />
+                  <Enumeration Text="Kanal C" Value="3" Id="%ENID%" />
+                  <Enumeration Text="Kanal D" Value="4" Id="%ENID%" />
+                  <Enumeration Text="Kanal E" Value="5" Id="%ENID%" />
+                  <Enumeration Text="Kanal F" Value="6" Id="%ENID%" />
+                  <Enumeration Text="Kanal G" Value="7" Id="%ENID%" />
+                </TypeRestriction>
+              </ParameterType>
+              <ParameterType Id="%AID%_PT-SWACouplingChannel8" Name="SWACouplingChannel8">
+                <TypeRestriction Base="Value" SizeInBit="8">
+                  <Enumeration Text="nicht gewählt" Value="0" Id="%ENID%" />
+                  <Enumeration Text="Kanal A" Value="1" Id="%ENID%" />
+                  <Enumeration Text="Kanal B" Value="2" Id="%ENID%" />
+                  <Enumeration Text="Kanal C" Value="3" Id="%ENID%" />
+                  <Enumeration Text="Kanal D" Value="4" Id="%ENID%" />
+                  <Enumeration Text="Kanal E" Value="5" Id="%ENID%" />
+                  <Enumeration Text="Kanal F" Value="6" Id="%ENID%" />
+                  <Enumeration Text="Kanal G" Value="7" Id="%ENID%" />
+                  <Enumeration Text="Kanal H" Value="8" Id="%ENID%" />
+                </TypeRestriction>
+              </ParameterType>
+              <ParameterType Id="%AID%_PT-SWACouplingChannel9" Name="SWACouplingChannel9">
+                <TypeRestriction Base="Value" SizeInBit="8">
+                  <Enumeration Text="nicht gewählt" Value="0" Id="%ENID%" />
+                  <Enumeration Text="Kanal A" Value="1" Id="%ENID%" />
+                  <Enumeration Text="Kanal B" Value="2" Id="%ENID%" />
+                  <Enumeration Text="Kanal C" Value="3" Id="%ENID%" />
+                  <Enumeration Text="Kanal D" Value="4" Id="%ENID%" />
+                  <Enumeration Text="Kanal E" Value="5" Id="%ENID%" />
+                  <Enumeration Text="Kanal F" Value="6" Id="%ENID%" />
+                  <Enumeration Text="Kanal G" Value="7" Id="%ENID%" />
+                  <Enumeration Text="Kanal H" Value="8" Id="%ENID%" />
+                  <Enumeration Text="Kanal I" Value="9" Id="%ENID%" />
+                </TypeRestriction>
+              </ParameterType>
+              <ParameterType Id="%AID%_PT-SWACouplingChannel10" Name="SWACouplingChannel10">
+                <TypeRestriction Base="Value" SizeInBit="8">
+                  <Enumeration Text="nicht gewählt" Value="0" Id="%ENID%" />
+                  <Enumeration Text="Kanal A" Value="1" Id="%ENID%" />
+                  <Enumeration Text="Kanal B" Value="2" Id="%ENID%" />
+                  <Enumeration Text="Kanal C" Value="3" Id="%ENID%" />
+                  <Enumeration Text="Kanal D" Value="4" Id="%ENID%" />
+                  <Enumeration Text="Kanal E" Value="5" Id="%ENID%" />
+                  <Enumeration Text="Kanal F" Value="6" Id="%ENID%" />
+                  <Enumeration Text="Kanal G" Value="7" Id="%ENID%" />
+                  <Enumeration Text="Kanal H" Value="8" Id="%ENID%" />
+                  <Enumeration Text="Kanal I" Value="9" Id="%ENID%" />
+                  <Enumeration Text="Kanal J" Value="10" Id="%ENID%" />
+                </TypeRestriction>
+              </ParameterType>
+              <ParameterType Id="%AID%_PT-SWACouplingChannel11" Name="SWACouplingChannel11">
+                <TypeRestriction Base="Value" SizeInBit="8">
+                  <Enumeration Text="nicht gewählt" Value="0" Id="%ENID%" />
+                  <Enumeration Text="Kanal A" Value="1" Id="%ENID%" />
+                  <Enumeration Text="Kanal B" Value="2" Id="%ENID%" />
+                  <Enumeration Text="Kanal C" Value="3" Id="%ENID%" />
+                  <Enumeration Text="Kanal D" Value="4" Id="%ENID%" />
+                  <Enumeration Text="Kanal E" Value="5" Id="%ENID%" />
+                  <Enumeration Text="Kanal F" Value="6" Id="%ENID%" />
+                  <Enumeration Text="Kanal G" Value="7" Id="%ENID%" />
+                  <Enumeration Text="Kanal H" Value="8" Id="%ENID%" />
+                  <Enumeration Text="Kanal I" Value="9" Id="%ENID%" />
+                  <Enumeration Text="Kanal J" Value="10" Id="%ENID%" />
+                  <Enumeration Text="Kanal K" Value="11" Id="%ENID%" />
+                </TypeRestriction>
+              </ParameterType>
+              <ParameterType Id="%AID%_PT-SWACouplingChannel12" Name="SWACouplingChannel12">
+                <TypeRestriction Base="Value" SizeInBit="8">
+                  <Enumeration Text="nicht gewählt" Value="0" Id="%ENID%" />
+                  <Enumeration Text="Kanal A" Value="1" Id="%ENID%" />
+                  <Enumeration Text="Kanal B" Value="2" Id="%ENID%" />
+                  <Enumeration Text="Kanal C" Value="3" Id="%ENID%" />
+                  <Enumeration Text="Kanal D" Value="4" Id="%ENID%" />
+                  <Enumeration Text="Kanal E" Value="5" Id="%ENID%" />
+                  <Enumeration Text="Kanal F" Value="6" Id="%ENID%" />
+                  <Enumeration Text="Kanal G" Value="7" Id="%ENID%" />
+                  <Enumeration Text="Kanal H" Value="8" Id="%ENID%" />
+                  <Enumeration Text="Kanal I" Value="9" Id="%ENID%" />
+                  <Enumeration Text="Kanal J" Value="10" Id="%ENID%" />
+                  <Enumeration Text="Kanal K" Value="11" Id="%ENID%" />
+                  <Enumeration Text="Kanal L" Value="12" Id="%ENID%" />
+                </TypeRestriction>
+              </ParameterType>
+              <ParameterType Id="%AID%_PT-SWACouplingChannel13" Name="SWACouplingChannel13">
+                <TypeRestriction Base="Value" SizeInBit="8">
+                  <Enumeration Text="nicht gewählt" Value="0" Id="%ENID%" />
+                  <Enumeration Text="Kanal A" Value="1" Id="%ENID%" />
+                  <Enumeration Text="Kanal B" Value="2" Id="%ENID%" />
+                  <Enumeration Text="Kanal C" Value="3" Id="%ENID%" />
+                  <Enumeration Text="Kanal D" Value="4" Id="%ENID%" />
+                  <Enumeration Text="Kanal E" Value="5" Id="%ENID%" />
+                  <Enumeration Text="Kanal F" Value="6" Id="%ENID%" />
+                  <Enumeration Text="Kanal G" Value="7" Id="%ENID%" />
+                  <Enumeration Text="Kanal H" Value="8" Id="%ENID%" />
+                  <Enumeration Text="Kanal I" Value="9" Id="%ENID%" />
+                  <Enumeration Text="Kanal J" Value="10" Id="%ENID%" />
+                  <Enumeration Text="Kanal K" Value="11" Id="%ENID%" />
+                  <Enumeration Text="Kanal L" Value="12" Id="%ENID%" />
+                  <Enumeration Text="Kanal M" Value="13" Id="%ENID%" />
+                </TypeRestriction>
+              </ParameterType>
+              <ParameterType Id="%AID%_PT-SWACouplingChannel14" Name="SWACouplingChannel14">
+                <TypeRestriction Base="Value" SizeInBit="8">
+                  <Enumeration Text="nicht gewählt" Value="0" Id="%ENID%" />
+                  <Enumeration Text="Kanal A" Value="1" Id="%ENID%" />
+                  <Enumeration Text="Kanal B" Value="2" Id="%ENID%" />
+                  <Enumeration Text="Kanal C" Value="3" Id="%ENID%" />
+                  <Enumeration Text="Kanal D" Value="4" Id="%ENID%" />
+                  <Enumeration Text="Kanal E" Value="5" Id="%ENID%" />
+                  <Enumeration Text="Kanal F" Value="6" Id="%ENID%" />
+                  <Enumeration Text="Kanal G" Value="7" Id="%ENID%" />
+                  <Enumeration Text="Kanal H" Value="8" Id="%ENID%" />
+                  <Enumeration Text="Kanal I" Value="9" Id="%ENID%" />
+                  <Enumeration Text="Kanal J" Value="10" Id="%ENID%" />
+                  <Enumeration Text="Kanal K" Value="11" Id="%ENID%" />
+                  <Enumeration Text="Kanal L" Value="12" Id="%ENID%" />
+                  <Enumeration Text="Kanal M" Value="13" Id="%ENID%" />
+                  <Enumeration Text="Kanal N" Value="14" Id="%ENID%" />
+                </TypeRestriction>
+              </ParameterType>
+              <ParameterType Id="%AID%_PT-SWACouplingChannel15" Name="SWACouplingChannel15">
+                <TypeRestriction Base="Value" SizeInBit="8">
+                  <Enumeration Text="nicht gewählt" Value="0" Id="%ENID%" />
+                  <Enumeration Text="Kanal A" Value="1" Id="%ENID%" />
+                  <Enumeration Text="Kanal B" Value="2" Id="%ENID%" />
+                  <Enumeration Text="Kanal C" Value="3" Id="%ENID%" />
+                  <Enumeration Text="Kanal D" Value="4" Id="%ENID%" />
+                  <Enumeration Text="Kanal E" Value="5" Id="%ENID%" />
+                  <Enumeration Text="Kanal F" Value="6" Id="%ENID%" />
+                  <Enumeration Text="Kanal G" Value="7" Id="%ENID%" />
+                  <Enumeration Text="Kanal H" Value="8" Id="%ENID%" />
+                  <Enumeration Text="Kanal I" Value="9" Id="%ENID%" />
+                  <Enumeration Text="Kanal J" Value="10" Id="%ENID%" />
+                  <Enumeration Text="Kanal K" Value="11" Id="%ENID%" />
+                  <Enumeration Text="Kanal L" Value="12" Id="%ENID%" />
+                  <Enumeration Text="Kanal M" Value="13" Id="%ENID%" />
+                  <Enumeration Text="Kanal N" Value="14" Id="%ENID%" />
+                  <Enumeration Text="Kanal O" Value="15" Id="%ENID%" />
+                </TypeRestriction>
+              </ParameterType>
+              <ParameterType Id="%AID%_PT-SWACouplingChannel16" Name="SWACouplingChannel16">
+                <TypeRestriction Base="Value" SizeInBit="8">
+                  <Enumeration Text="nicht gewählt" Value="0" Id="%ENID%" />
+                  <Enumeration Text="Kanal A" Value="1" Id="%ENID%" />
+                  <Enumeration Text="Kanal B" Value="2" Id="%ENID%" />
+                  <Enumeration Text="Kanal C" Value="3" Id="%ENID%" />
+                  <Enumeration Text="Kanal D" Value="4" Id="%ENID%" />
+                  <Enumeration Text="Kanal E" Value="5" Id="%ENID%" />
+                  <Enumeration Text="Kanal F" Value="6" Id="%ENID%" />
+                  <Enumeration Text="Kanal G" Value="7" Id="%ENID%" />
+                  <Enumeration Text="Kanal H" Value="8" Id="%ENID%" />
+                  <Enumeration Text="Kanal I" Value="9" Id="%ENID%" />
+                  <Enumeration Text="Kanal J" Value="10" Id="%ENID%" />
+                  <Enumeration Text="Kanal K" Value="11" Id="%ENID%" />
+                  <Enumeration Text="Kanal L" Value="12" Id="%ENID%" />
+                  <Enumeration Text="Kanal M" Value="13" Id="%ENID%" />
+                  <Enumeration Text="Kanal N" Value="14" Id="%ENID%" />
+                  <Enumeration Text="Kanal O" Value="15" Id="%ENID%" />
+                  <Enumeration Text="Kanal P" Value="16" Id="%ENID%" />
                 </TypeRestriction>
               </ParameterType>
               <!-- coupling of a channel for the overview (SWA_RelationLR): 0 none, 1 main channel, 10+k synchronous with channel k,
@@ -147,38 +366,38 @@
                 <TypeRestriction Base="Value" SizeInBit="8">
                   <Enumeration Text="keine" Value="0" Id="%ENID%" />
                   <Enumeration Text="Hauptkanal" Value="1" Id="%ENID%" />
-                  <Enumeration Text="synchron mit Kanal A" Value="11" Id="%ENID%" />
-                  <Enumeration Text="synchron mit Kanal B" Value="12" Id="%ENID%" />
-                  <Enumeration Text="synchron mit Kanal C" Value="13" Id="%ENID%" />
-                  <Enumeration Text="synchron mit Kanal D" Value="14" Id="%ENID%" />
-                  <Enumeration Text="synchron mit Kanal E" Value="15" Id="%ENID%" />
-                  <Enumeration Text="synchron mit Kanal F" Value="16" Id="%ENID%" />
-                  <Enumeration Text="synchron mit Kanal G" Value="17" Id="%ENID%" />
-                  <Enumeration Text="synchron mit Kanal H" Value="18" Id="%ENID%" />
-                  <Enumeration Text="synchron mit Kanal I" Value="19" Id="%ENID%" />
-                  <Enumeration Text="synchron mit Kanal J" Value="20" Id="%ENID%" />
-                  <Enumeration Text="synchron mit Kanal K" Value="21" Id="%ENID%" />
-                  <Enumeration Text="synchron mit Kanal L" Value="22" Id="%ENID%" />
-                  <Enumeration Text="synchron mit Kanal M" Value="23" Id="%ENID%" />
-                  <Enumeration Text="synchron mit Kanal N" Value="24" Id="%ENID%" />
-                  <Enumeration Text="synchron mit Kanal O" Value="25" Id="%ENID%" />
-                  <Enumeration Text="synchron mit Kanal P" Value="26" Id="%ENID%" />
-                  <Enumeration Text="verriegelt mit Kanal A" Value="31" Id="%ENID%" />
-                  <Enumeration Text="verriegelt mit Kanal B" Value="32" Id="%ENID%" />
-                  <Enumeration Text="verriegelt mit Kanal C" Value="33" Id="%ENID%" />
-                  <Enumeration Text="verriegelt mit Kanal D" Value="34" Id="%ENID%" />
-                  <Enumeration Text="verriegelt mit Kanal E" Value="35" Id="%ENID%" />
-                  <Enumeration Text="verriegelt mit Kanal F" Value="36" Id="%ENID%" />
-                  <Enumeration Text="verriegelt mit Kanal G" Value="37" Id="%ENID%" />
-                  <Enumeration Text="verriegelt mit Kanal H" Value="38" Id="%ENID%" />
-                  <Enumeration Text="verriegelt mit Kanal I" Value="39" Id="%ENID%" />
-                  <Enumeration Text="verriegelt mit Kanal J" Value="40" Id="%ENID%" />
-                  <Enumeration Text="verriegelt mit Kanal K" Value="41" Id="%ENID%" />
-                  <Enumeration Text="verriegelt mit Kanal L" Value="42" Id="%ENID%" />
-                  <Enumeration Text="verriegelt mit Kanal M" Value="43" Id="%ENID%" />
-                  <Enumeration Text="verriegelt mit Kanal N" Value="44" Id="%ENID%" />
-                  <Enumeration Text="verriegelt mit Kanal O" Value="45" Id="%ENID%" />
-                  <Enumeration Text="verriegelt mit Kanal P" Value="46" Id="%ENID%" />
+                  <Enumeration Text="Synchronisation mit Kanal A" Value="11" Id="%ENID%" />
+                  <Enumeration Text="Synchronisation mit Kanal B" Value="12" Id="%ENID%" />
+                  <Enumeration Text="Synchronisation mit Kanal C" Value="13" Id="%ENID%" />
+                  <Enumeration Text="Synchronisation mit Kanal D" Value="14" Id="%ENID%" />
+                  <Enumeration Text="Synchronisation mit Kanal E" Value="15" Id="%ENID%" />
+                  <Enumeration Text="Synchronisation mit Kanal F" Value="16" Id="%ENID%" />
+                  <Enumeration Text="Synchronisation mit Kanal G" Value="17" Id="%ENID%" />
+                  <Enumeration Text="Synchronisation mit Kanal H" Value="18" Id="%ENID%" />
+                  <Enumeration Text="Synchronisation mit Kanal I" Value="19" Id="%ENID%" />
+                  <Enumeration Text="Synchronisation mit Kanal J" Value="20" Id="%ENID%" />
+                  <Enumeration Text="Synchronisation mit Kanal K" Value="21" Id="%ENID%" />
+                  <Enumeration Text="Synchronisation mit Kanal L" Value="22" Id="%ENID%" />
+                  <Enumeration Text="Synchronisation mit Kanal M" Value="23" Id="%ENID%" />
+                  <Enumeration Text="Synchronisation mit Kanal N" Value="24" Id="%ENID%" />
+                  <Enumeration Text="Synchronisation mit Kanal O" Value="25" Id="%ENID%" />
+                  <Enumeration Text="Synchronisation mit Kanal P" Value="26" Id="%ENID%" />
+                  <Enumeration Text="Verriegelung mit Kanal A" Value="31" Id="%ENID%" />
+                  <Enumeration Text="Verriegelung mit Kanal B" Value="32" Id="%ENID%" />
+                  <Enumeration Text="Verriegelung mit Kanal C" Value="33" Id="%ENID%" />
+                  <Enumeration Text="Verriegelung mit Kanal D" Value="34" Id="%ENID%" />
+                  <Enumeration Text="Verriegelung mit Kanal E" Value="35" Id="%ENID%" />
+                  <Enumeration Text="Verriegelung mit Kanal F" Value="36" Id="%ENID%" />
+                  <Enumeration Text="Verriegelung mit Kanal G" Value="37" Id="%ENID%" />
+                  <Enumeration Text="Verriegelung mit Kanal H" Value="38" Id="%ENID%" />
+                  <Enumeration Text="Verriegelung mit Kanal I" Value="39" Id="%ENID%" />
+                  <Enumeration Text="Verriegelung mit Kanal J" Value="40" Id="%ENID%" />
+                  <Enumeration Text="Verriegelung mit Kanal K" Value="41" Id="%ENID%" />
+                  <Enumeration Text="Verriegelung mit Kanal L" Value="42" Id="%ENID%" />
+                  <Enumeration Text="Verriegelung mit Kanal M" Value="43" Id="%ENID%" />
+                  <Enumeration Text="Verriegelung mit Kanal N" Value="44" Id="%ENID%" />
+                  <Enumeration Text="Verriegelung mit Kanal O" Value="45" Id="%ENID%" />
+                  <Enumeration Text="Verriegelung mit Kanal P" Value="46" Id="%ENID%" />
                   <Enumeration Text="Rollladen mit Kanal A" Value="51" Id="%ENID%" />
                   <Enumeration Text="Rollladen mit Kanal B" Value="52" Id="%ENID%" />
                   <Enumeration Text="Rollladen mit Kanal C" Value="53" Id="%ENID%" />
@@ -378,8 +597,8 @@
             </ComObjectRefs>
             <!-- synchronous switching and interlock: one central calculation for all channels (see SwitchActuatorModule.script.js).
                  ETS (tested): it does not run calculations that share a parameter, so every parameter is used here only;
-                 a change on the L side runs only LR, no calculation runs after another one. So only LR is used: it derives
-                 the target, mask and first choice (R) from the checkboxes (L), the calculation never changes a checkbox -->
+                 a change on the L side runs only LR. So only LR is used: it derives the stored targets, the state, the overview
+                 (R) from the choice in the channels ("Kopplung", "Kanal", L), it never changes the choice -->
             <ParameterCalculations>
               <ParameterCalculation Id="%AID%_PC-%TT%00001" Language="JavaScript" Name="SWA_Relation" LRTransformationFunc="SWA_RelationLR" LRTransformationParameters="{&quot;Count&quot;: %SWA_N%}" RLTransformationFunc="BASE_Nop">
                 <LParameters>
@@ -389,17 +608,6 @@
                 </LParameters>
                 <RParameters>
                   <op:include href="SwitchActuatorModule.templ.xml" xpath="//Dynamic/ChannelIndependentBlock/ParameterBlock[@Name='RelationCalcR']/*" type="template" prefix="SWA" IsInner="true" />
-                </RParameters>
-              </ParameterCalculation>
-              <!-- channel activity: copies Ch%C%Active for SWA_Relation and unchecks all sync and interlock boxes of a channel that
-                   becomes inactive and all boxes of other channels for it. Its output (checkboxes, copy) is the input of SWA_Relation,
-                   the ETS chains both calculations (cascading, ETS >= 4.2, see the KNX Manufacturer Tool help). RL: nothing to do -->
-              <ParameterCalculation Id="%AID%_PC-%TT%00003" Language="JavaScript" Name="SWA_RelationReset" LRTransformationFunc="SWA_RelationResetLR" LRTransformationParameters="{&quot;Count&quot;: %SWA_N%}" RLTransformationFunc="BASE_Nop">
-                <LParameters>
-                  <op:include href="SwitchActuatorModule.templ.xml" xpath="//Dynamic/ChannelIndependentBlock/ParameterBlock[@Name='RelationResetL']/*" type="template" prefix="SWA" IsInner="true" />
-                </LParameters>
-                <RParameters>
-                  <op:include href="SwitchActuatorModule.templ.xml" xpath="//Dynamic/ChannelIndependentBlock/ParameterBlock[@Name='RelationResetR']/*" type="template" prefix="SWA" IsInner="true" />
                 </RParameters>
               </ParameterCalculation>
               <!-- temperature monitoring: keeps the (possibly hidden) lock value below the threshold, so activating
@@ -422,6 +630,15 @@
                   <ParameterRefRef RefId="%AID%_UP-%TT%00022_R-%TT%0002201" AliasName="Threshold" />
                   <ParameterRefRef RefId="%AID%_UP-%TT%00028_R-%TT%0002801" AliasName="SwitchOff" />
                   <ParameterRefRef RefId="%AID%_UP-%TT%00034_R-%TT%0003401" AliasName="Lock" />
+                </Parameters>
+              </ParameterValidation>
+              <!-- coupling: an invalid choice in "Kopplung" / "Kanal" (own channel, deactivated channel, channel already coupled) is
+                   rejected, and a channel chosen by another channel cannot be deactivated (SWA_checkCoupling, like
+                   BLE_checkSlotType in OFM-BleObserver). The parameters of all channels come from the templ block CouplingCheck -->
+              <ParameterValidation Id="%AID%_PV-%TT%00002" Name="Coupling" ValidationFunc="SWA_checkCoupling">
+                <Parameters>
+                  <ParameterRefRef RefId="%AID%_UP-%TT%00001_R-%TT%0000101" AliasName="Visible" />
+                  <op:include href="SwitchActuatorModule.templ.xml" xpath="//Dynamic/ChannelIndependentBlock/ParameterBlock[@Name='CouplingCheck']/*" type="template" prefix="SWA" IsInner="true" />
                 </Parameters>
               </ParameterValidation>
             </ParameterValidations>
@@ -584,7 +801,7 @@
                   <Columns>
                     <Column Id="%AID%_PB-nnn_C-1" Width="15%" />
                     <Column Id="%AID%_PB-nnn_C-2" Width="35%" />
-                    <Column Id="%AID%_PB-nnn_C-3" Width="25%" />
+                    <Column Id="%AID%_PB-nnn_C-3" Width="35%" />
                     <Column Id="%AID%_PB-nnn_C-4" Width="40%" />
                   </Columns>
                   <ParameterSeparator Id="%AID%_PS-nnn" Cell="1,1" UIHint="Headline" Text="Kanal" />

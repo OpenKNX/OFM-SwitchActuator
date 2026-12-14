@@ -1,6 +1,6 @@
 ﻿### Rollladen/Jalousie
 
-Steuert mit den beiden verriegelten Kanälen einen Rollladen- oder Jalousiemotor. Die Auswahl gibt es nur im Kanal, in dem der Haken für die Verriegelung gesetzt wurde, und nur, solange die Verriegelung gültig ist.
+Steuert mit den beiden verriegelten Kanälen einen Rollladen- oder Jalousiemotor. Die Auswahl gibt es nur im Kanal, in dem die Verriegelung eingestellt ist, und nur, solange die Verriegelung gültig ist.
 
 Mit *Rollladen/Jalousie aktivieren* übernimmt dieser Kanal beide Relais: eines fährt auf, das andere ab (siehe *Fahrtrichtung*). Die Seite des verriegelten Kanals wird ausgeblendet. Die Schaltfunktionen, Status, Verhalten und Treppenlicht dieses Kanals entfallen. Szenen fahren statt Ein/Aus eine Position an (bei Jalousie auch eine Lamellenposition). Die Kommunikationsobjekte *Sperren* und *Sperren Status* bleiben und sperren den Behang. Die Umschaltpause der Verriegelung gilt auch hier: Zwischen Auf und Ab wartet der Motor mindestens diese Zeit.
 
