@@ -327,6 +327,46 @@ int8_t SwitchActuatorModule::shutterOwner(uint8_t channelIndex)
     return channelIndex < OPENKNX_SWA_CHANNEL_COUNT ? _shutterOwner[channelIndex] : -1;
 }
 
+// a current older than this is not used (measurement stopped)
+#define SWA_CURRENT_MAX_AGE_MS 5000
+
+bool SwitchActuatorModule::relayCurrent(uint8_t channelIndex, float &ampere)
+{
+    if (channelIndex >= OPENKNX_SWA_CHANNEL_COUNT || _relayCurrentMS[channelIndex] == 0 || delayCheck(_relayCurrentMS[channelIndex], SWA_CURRENT_MAX_AGE_MS))
+        return false;
+    ampere = _relayCurrent[channelIndex];
+    return true;
+}
+
+void SwitchActuatorModule::processCurrent(uint8_t channelIndex, float ampere)
+{
+    if (channelIndex >= OPENKNX_SWA_CHANNEL_COUNT || channel[channelIndex] == nullptr)
+        return;
+    _relayCurrent[channelIndex] = fabsf(ampere);
+    _relayCurrentMS[channelIndex] = millis() | 1; // 0 = no value yet
+
+#ifdef OPENKNX_SWA_OVERLOAD_CURRENT
+
+    if (fabsf(ampere) * 1000.0f <= OPENKNX_SWA_OVERLOAD_CURRENT)
+    {
+        _overloadAbove[channelIndex] = false;
+        return;
+    }
+    // trips once per rise above the limit: switched on again with the load still too high, it trips again
+    if (_overloadAbove[channelIndex])
+        return;
+    _overloadAbove[channelIndex] = true;
+
+    logInfoP("Overload channel %c: %.2f A above %.2f A, switching off", 'A' + channelIndex, fabsf(ampere), OPENKNX_SWA_OVERLOAD_CURRENT / 1000.0f);
+    // without a configuration (test mode) or a hidden channel: only the relay, there is no status
+    SwitchActuatorChannel *ch = knx.configured() ? getChannel(channelIndex) : nullptr;
+    if (ch != nullptr)
+        ch->overloadOff();
+    else
+        channel[channelIndex]->testRelay(false);
+#endif
+}
+
 uint16_t SwitchActuatorModule::interlockPauseMS(uint8_t channelIndex)
 {
     if (channelIndex >= OPENKNX_SWA_CHANNEL_COUNT || _interlockOwner[channelIndex] < 0)

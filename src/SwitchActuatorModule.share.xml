@@ -259,10 +259,6 @@
               <ParameterType Id="%AID%_PT-SWAShutterEndCurrent" Name="SWAShutterEndCurrent">
                 <TypeNumber SizeInBit="16" Type="unsignedInt" minInclusive="5" maxInclusive="2000" />
               </ParameterType>
-              <!-- roller shutter: delay of an external current measurement in ms -->
-              <ParameterType Id="%AID%_PT-SWAShutterCurrentDelay" Name="SWAShutterCurrentDelay">
-                <TypeNumber SizeInBit="16" Type="unsignedInt" minInclusive="0" maxInclusive="5000" />
-              </ParameterType>
               <!-- roller shutter or blind with slats -->
               <ParameterType Id="%AID%_PT-SWAShutterType" Name="SWAShutterType">
                 <TypeRestriction Base="Value" SizeInBit="1">

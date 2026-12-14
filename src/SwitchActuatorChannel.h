@@ -81,15 +81,9 @@ class SwitchActuatorChannel : public OpenKNX::Channel
     float _slAfterReference = -1.0f;  // slat position to drive to after the reference run
     int32_t _shStepMS = 0;            // remaining time of a slat step
     // end position detection by the current ("Automatische Fahrzeitmessung")
-    bool _shAuto = false;             // travel times measured by the current (existing KO or own current KOs)
+    bool _shAuto = false;             // travel times measured by the current of the own relays
     // motor current: existing KOs of the device ("Bestehendes KO verwenden", up and down) or the own KOs
     // "Motorstrom Auf/Ab" (external measurement); index 0 up, 1 down
-    bool _shCurExternal = false;
-    uint16_t _shCurKo[2] = {0, 0};    // existing KO: KO numbers (0 = none)
-    uint16_t _shCurDelayMS = 0;       // external: delay of the measurement ("Verzögerung der Strommessung")
-    float _shExtCurrent[2] = {0.0f, 0.0f}; // external: last received current in A
-    bool _shExtValid[2] = {false, false};  // external: a current has been received
-    uint16_t shutterCurrentKo(uint16_t number);
     bool shutterReadCurrent(bool up, float &current);
     bool _shSwitchOffCurrent = false; // "Relais ausschalten: über Motorstrom"
     bool _shEndSeen = false;          // end position of this movement already detected
@@ -184,6 +178,9 @@ class SwitchActuatorChannel : public OpenKNX::Channel
     void protectionOff(bool reactivate = false);
     // switch on again after a protective switch off, unless the channel was switched in the meantime
     void reactivate();
+    // overload of the relay (SwitchActuatorModule::processCurrent()): switches off at once like protectionOff(), a roller
+    // shutter this relay belongs to is stopped. The channel can be switched on again.
+    void overloadOff();
     void savePower();
     bool restorePower();
 

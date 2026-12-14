@@ -106,15 +106,7 @@
                 <Parameter Id="%AID%_UP-%TT%%CC%070" Name="Ch%C%StairPrewarnBase" ParameterType="%AID%_PT-DelayBase10" Offset="0" BitOffset="0" Text="Vorwarnzeit" Value="0" />
                 <Parameter Id="%AID%_UP-%TT%%CC%071" Name="Ch%C%StairPrewarnTime" ParameterType="%AID%_PT-DelayTime" Offset="0" BitOffset="2" Text="Vorwarnzeit" Value="10" />
               </Union>
-              <!-- roller shutter: source of the motor current of the travel time measurement, bytes 53-59 of the channel block -->
-              <Union SizeInBit="56">
-                <Memory CodeSegment="%AID%_RS-04-00000" Offset="53" BitOffset="0" />
-                <Parameter Id="%AID%_UP-%TT%%CC%112" Name="Ch%C%ShutterCurrentExistingKo" ParameterType="%AID%_PT-OnOffYesNo" Offset="0" BitOffset="0" Text="Bestehendes KO verwenden" Value="0" />
-                <!-- 7 bits free -->
-                <Parameter Id="%AID%_UP-%TT%%CC%113" Name="Ch%C%ShutterCurrentKoUp" ParameterType="%AID%_PT-KONumber" Offset="1" BitOffset="0" Text="Bestehendes KO Auf" Value="1" />
-                <Parameter Id="%AID%_UP-%TT%%CC%114" Name="Ch%C%ShutterCurrentKoDown" ParameterType="%AID%_PT-KONumber" Offset="3" BitOffset="0" Text="Bestehendes KO Ab" Value="1" />
-                <Parameter Id="%AID%_UP-%TT%%CC%115" Name="Ch%C%ShutterCurrentDelay" ParameterType="%AID%_PT-SWAShutterCurrentDelay" Offset="5" BitOffset="0" Text="Verzögerung der Strommessung" Value="1000" SuffixText="ms" />
-              </Union>
+              <!-- bytes 53-59 of the channel block free (until 2026-12-12 source of the motor current: existing KO, own KOs) -->
               <!-- the published ids UP-%TT%%CC%054 to UP-%TT%%CC%068 (send power, current and voltage, measurement in OFM-PowerSensor)
                    are not reused -->
               <!-- synchronous switching (replaces Ch%C%SyncSwitch): number of the main channel (0 = not synchronous) -->
@@ -151,7 +143,7 @@
                 <Parameter Id="%AID%_UP-%TT%%CC%092" Name="Ch%C%ShutterUnlockAction" ParameterType="%AID%_PT-SWAShutterAction" Offset="4" BitOffset="3" Text="bei Entsperren" Value="0" />
                 <Parameter Id="%AID%_UP-%TT%%CC%093" Name="Ch%C%ShutterType" ParameterType="%AID%_PT-SWAShutterType" Offset="4" BitOffset="5" Text="Art des Behangs" Value="0" />
                 <Parameter Id="%AID%_UP-%TT%%CC%096" Name="Ch%C%BlindSlatRestore" ParameterType="%AID%_PT-SWABlindSlatRestore" Offset="4" BitOffset="6" Text="Lamellen nach Positionsfahrt" Value="0" />
-                <!-- travel times measured by the motor current (existing KO or own current KOs, see Ch%C%ShutterCurrentExistingKo) -->
+                <!-- travel times measured by the motor current of the own relays (SwitchActuatorModule::processCurrent(), only with HardwareVariantCanMeasure) -->
                 <Parameter Id="%AID%_UP-%TT%%CC%109" Name="Ch%C%ShutterAutoMeasure" ParameterType="%AID%_PT-OnOffYesNo" Offset="4" BitOffset="7" Text="Automatische Fahrzeitmessung" Value="%SWA_ShutterAutoMeasureDefault%" />
                 <Parameter Id="%AID%_UP-%TT%%CC%090" Name="Ch%C%ShutterOverrun" ParameterType="%AID%_PT-SWAShutterOverrun" Offset="5" BitOffset="0" Text="Fahrzeitverlängerung" Value="5" SuffixText="%" />
                 <Parameter Id="%AID%_UP-%TT%%CC%094" Name="Ch%C%BlindTurnTime" ParameterType="%AID%_PT-SWABlindTurnTime" Offset="6" BitOffset="0" Text="Wendezeit der Lamellen" Value="1500" SuffixText="ms" />
@@ -226,10 +218,6 @@
               <ParameterRef Id="%AID%_UP-%TT%%CC%095_R-%TT%%CC%09501" RefId="%AID%_UP-%TT%%CC%095" />
               <ParameterRef Id="%AID%_UP-%TT%%CC%096_R-%TT%%CC%09601" RefId="%AID%_UP-%TT%%CC%096" />
               <ParameterRef Id="%AID%_UP-%TT%%CC%109_R-%TT%%CC%10901" RefId="%AID%_UP-%TT%%CC%109" />
-              <ParameterRef Id="%AID%_UP-%TT%%CC%112_R-%TT%%CC%11201" RefId="%AID%_UP-%TT%%CC%112" />
-              <ParameterRef Id="%AID%_UP-%TT%%CC%113_R-%TT%%CC%11301" RefId="%AID%_UP-%TT%%CC%113" />
-              <ParameterRef Id="%AID%_UP-%TT%%CC%114_R-%TT%%CC%11401" RefId="%AID%_UP-%TT%%CC%114" />
-              <ParameterRef Id="%AID%_UP-%TT%%CC%115_R-%TT%%CC%11501" RefId="%AID%_UP-%TT%%CC%115" />
               <ParameterRef Id="%AID%_UP-%TT%%CC%110_R-%TT%%CC%11001" RefId="%AID%_UP-%TT%%CC%110" />
               <ParameterRef Id="%AID%_UP-%TT%%CC%111_R-%TT%%CC%11101" RefId="%AID%_UP-%TT%%CC%111" />
               <ParameterRef Id="%AID%_UP-%TT%%CC%097_R-%TT%%CC%09701" RefId="%AID%_UP-%TT%%CC%097" />
@@ -270,8 +258,6 @@
               <ComObject Id="%AID%_O-%TT%%CC%021" Name="Ch%C%ShutterMeasure" Number="%K17%" ObjectSize="1 Bit" Text="Fahrzeitmessung starten" FunctionText="SA %Z%: Eingang, Trigger" ReadFlag="Disabled" WriteFlag="Enabled" CommunicationFlag="Enabled" TransmitFlag="Disabled" UpdateFlag="Enabled" ReadOnInitFlag="Disabled" DatapointType="DPST-1-17" />
               <ComObject Id="%AID%_O-%TT%%CC%020" Name="Ch%C%ShutterDirectionStatus" Number="%K16%" ObjectSize="1 Bit" Text="Status Richtung" FunctionText="SA %Z%: Ausgang, Auf/Ab" ReadFlag="Enabled" WriteFlag="Disabled" CommunicationFlag="Enabled" TransmitFlag="Enabled" UpdateFlag="Disabled" ReadOnInitFlag="Disabled" DatapointType="DPST-1-8" />
               <!-- roller shutter: motor current of an external measurement for up and down (travel time measurement, "Bestehendes KO verwenden" = Nein) -->
-              <ComObject Id="%AID%_O-%TT%%CC%022" Name="Ch%C%ShutterCurrentUp" Number="%K18%" ObjectSize="4 Bytes" Text="Motorstrom Auf" FunctionText="SA %Z%: Eingang, A" ReadFlag="Disabled" WriteFlag="Enabled" CommunicationFlag="Enabled" TransmitFlag="Disabled" UpdateFlag="Enabled" ReadOnInitFlag="Disabled" DatapointType="DPST-14-19" />
-              <ComObject Id="%AID%_O-%TT%%CC%023" Name="Ch%C%ShutterCurrentDown" Number="%K19%" ObjectSize="4 Bytes" Text="Motorstrom Ab" FunctionText="SA %Z%: Eingang, A" ReadFlag="Disabled" WriteFlag="Enabled" CommunicationFlag="Enabled" TransmitFlag="Disabled" UpdateFlag="Enabled" ReadOnInitFlag="Disabled" DatapointType="DPST-14-19" />
             </ComObjectTable>
             <ComObjectRefs>
               <!-- main channel of a synchronous group (mask P-078 != 0): KOs for the whole group as "SA Gruppe X" -->
@@ -294,8 +280,6 @@
               <!-- roller shutter with short-time operation ("Kurzzeitbetrieb"): stop or short step -->
               <ComObjectRef Id="%AID%_O-%TT%%CC%011_R-%TT%%CC%01103" RefId="%AID%_O-%TT%%CC%011" Text="{{0:SA %Z%}}: Stopp/Kurzzeitbetrieb" FunctionText="SA %Z%: Eingang, Stopp/Schritt" TextParameterRefId="%AID%_P-%TT%%CC%001_R-%TT%%CC%00101" />
               <ComObjectRef Id="%AID%_O-%TT%%CC%021_R-%TT%%CC%02101" RefId="%AID%_O-%TT%%CC%021" Text="{{0:SA %Z%}}: Fahrzeitmessung starten" TextParameterRefId="%AID%_P-%TT%%CC%001_R-%TT%%CC%00101" />
-              <ComObjectRef Id="%AID%_O-%TT%%CC%022_R-%TT%%CC%02201" RefId="%AID%_O-%TT%%CC%022" Text="{{0:SA %Z%}}: Motorstrom Auf" TextParameterRefId="%AID%_P-%TT%%CC%001_R-%TT%%CC%00101" />
-              <ComObjectRef Id="%AID%_O-%TT%%CC%023_R-%TT%%CC%02301" RefId="%AID%_O-%TT%%CC%023" Text="{{0:SA %Z%}}: Motorstrom Ab" TextParameterRefId="%AID%_P-%TT%%CC%001_R-%TT%%CC%00101" />
               <ComObjectRef Id="%AID%_O-%TT%%CC%020_R-%TT%%CC%02001" RefId="%AID%_O-%TT%%CC%020" Text="{{0:SA %Z%}}: Status Richtung" TextParameterRefId="%AID%_P-%TT%%CC%001_R-%TT%%CC%00101" />
               <ComObjectRef Id="%AID%_O-%TT%%CC%012_R-%TT%%CC%01201" RefId="%AID%_O-%TT%%CC%012" Text="{{0:SA %Z%}}: Position" TextParameterRefId="%AID%_P-%TT%%CC%001_R-%TT%%CC%00101" />
               <ComObjectRef Id="%AID%_O-%TT%%CC%013_R-%TT%%CC%01301" RefId="%AID%_O-%TT%%CC%013" Text="{{0:SA %Z%}}: Lamellenposition" TextParameterRefId="%AID%_P-%TT%%CC%001_R-%TT%%CC%00101" />
@@ -815,6 +799,8 @@
                                   <ParameterSeparator Id="%AID%_PS-nnn" Text="Antrieb" UIHint="Headline" />
                                   <!-- travel times: measured by the motor current (internal KO, e.g. of OFM-PowerSensor, or external KO) or entered manually;
                                        "Fahrzeitverlängerung" is not used if the relays are switched off by the motor current -->
+                                  <choose ParamRefId="%AID%_P-%TT%00004_R-%TT%0000401"> <!-- HardwareVariantCanMeasure -->
+                                    <when test="1">
                                   <ParameterRefRef RefId="%AID%_UP-%TT%%CC%109_R-%TT%%CC%10901" IndentLevel="1" HelpContext="SWA-Rollladen-Fahrzeitmessung" />
                                       <choose ParamRefId="%AID%_UP-%TT%%CC%109_R-%TT%%CC%10901">
                                         <when test="0">
@@ -865,17 +851,6 @@
                                   <ParameterRefRef RefId="%AID%_UP-%TT%%CC%090_R-%TT%%CC%09001" IndentLevel="1" HelpContext="SWA-Rollladen-Fahrzeitverlaengerung" />
                                         </when>
                                         <when test="1">
-                                          <!-- motor current: an existing KO of the device per direction (like OFM-Meter) or the own KOs "Motorstrom Auf/Ab" -->
-                                          <ParameterRefRef RefId="%AID%_UP-%TT%%CC%112_R-%TT%%CC%11201" IndentLevel="1" HelpContext="SWA-Rollladen-Bestehendes-KO" />
-                                          <choose ParamRefId="%AID%_UP-%TT%%CC%112_R-%TT%%CC%11201">
-                                            <when test="1">
-                                              <ParameterRefRef RefId="%AID%_UP-%TT%%CC%113_R-%TT%%CC%11301" IndentLevel="2" HelpContext="SWA-Rollladen-Bestehendes-KO" />
-                                              <ParameterRefRef RefId="%AID%_UP-%TT%%CC%114_R-%TT%%CC%11401" IndentLevel="2" HelpContext="SWA-Rollladen-Bestehendes-KO" />
-                                            </when>
-                                            <when test="0">
-                                              <ParameterRefRef RefId="%AID%_UP-%TT%%CC%115_R-%TT%%CC%11501" IndentLevel="2" HelpContext="SWA-Rollladen-Strom-Verzoegerung" />
-                                            </when>
-                                          </choose>
                                           <ParameterRefRef RefId="%AID%_UP-%TT%%CC%110_R-%TT%%CC%11001" IndentLevel="1" HelpContext="SWA-Rollladen-Fahrzeitkorrektur" />
                                           <ParameterRefRef RefId="%AID%_UP-%TT%%CC%111_R-%TT%%CC%11101" IndentLevel="1" HelpContext="SWA-Rollladen-Relais-ausschalten" />
                                           <ParameterRefRef RefId="%AID%_UP-%TT%%CC%097_R-%TT%%CC%09701" IndentLevel="1" HelpContext="SWA-Rollladen-Stromschwelle" />
@@ -884,6 +859,55 @@
                                   <ParameterRefRef RefId="%AID%_UP-%TT%%CC%090_R-%TT%%CC%09001" IndentLevel="1" HelpContext="SWA-Rollladen-Fahrzeitverlaengerung" />
                                             </when>
                                           </choose>
+                                    </when>
+                                    <when test="0">
+                                  <!-- manual travel times -->
+                                  <ParameterRefRef RefId="%AID%_UP-%TT%%CC%098_R-%TT%%CC%09801" IndentLevel="1" HelpContext="SWA-Rollladen-Fahrzeitmodus" />
+                                  <choose ParamRefId="%AID%_UP-%TT%%CC%098_R-%TT%%CC%09801">
+                                    <when test="0">
+                                      <ParameterBlock Id="%AID%_PB-nnn" Name="ShutterTime" Inline="true" Layout="Grid" HelpContext="SWA-Rollladen-Fahrzeit">
+                                        <Rows>
+                                          <Row Id="%AID%_PB-nnn_R-1" Name="Row1" />
+                                        </Rows>
+                                        <Columns>
+                                          <Column Id="%AID%_PB-nnn_C-1" Name="Col1" Width="1%" />
+                                          <Column Id="%AID%_PB-nnn_C-2" Name="Col2" Width="44%" />
+                                          <Column Id="%AID%_PB-nnn_C-3" Name="Col3" Width="55%" />
+                                        </Columns>
+                                        <ParameterSeparator Id="%AID%_PS-nnn" Text=" Fahrzeit" Cell="1,2" />
+                                        <ParameterRefRef RefId="%AID%_UP-%TT%%CC%088_R-%TT%%CC%08801" Cell="1,3" />
+                                      </ParameterBlock>
+                                    </when>
+                                    <when test="1">
+                                      <ParameterBlock Id="%AID%_PB-nnn" Name="ShutterUp" Inline="true" Layout="Grid" HelpContext="SWA-Rollladen-Fahrzeit">
+                                        <Rows>
+                                          <Row Id="%AID%_PB-nnn_R-1" Name="Row1" />
+                                        </Rows>
+                                        <Columns>
+                                          <Column Id="%AID%_PB-nnn_C-1" Name="Col1" Width="1%" />
+                                          <Column Id="%AID%_PB-nnn_C-2" Name="Col2" Width="44%" />
+                                          <Column Id="%AID%_PB-nnn_C-3" Name="Col3" Width="55%" />
+                                        </Columns>
+                                        <ParameterSeparator Id="%AID%_PS-nnn" Text=" Fahrzeit Auf" Cell="1,2" />
+                                        <ParameterRefRef RefId="%AID%_UP-%TT%%CC%088_R-%TT%%CC%08801" Cell="1,3" />
+                                      </ParameterBlock>
+                                      <ParameterBlock Id="%AID%_PB-nnn" Name="ShutterDown" Inline="true" Layout="Grid" HelpContext="SWA-Rollladen-Fahrzeit">
+                                        <Rows>
+                                          <Row Id="%AID%_PB-nnn_R-1" Name="Row1" />
+                                        </Rows>
+                                        <Columns>
+                                          <Column Id="%AID%_PB-nnn_C-1" Name="Col1" Width="1%" />
+                                          <Column Id="%AID%_PB-nnn_C-2" Name="Col2" Width="44%" />
+                                          <Column Id="%AID%_PB-nnn_C-3" Name="Col3" Width="55%" />
+                                        </Columns>
+                                        <ParameterSeparator Id="%AID%_PS-nnn" Text=" Fahrzeit Ab" Cell="1,2" />
+                                        <ParameterRefRef RefId="%AID%_UP-%TT%%CC%089_R-%TT%%CC%08901" Cell="1,3" />
+                                      </ParameterBlock>
+                                    </when>
+                                  </choose>
+                                  <ParameterRefRef RefId="%AID%_UP-%TT%%CC%090_R-%TT%%CC%09001" IndentLevel="1" HelpContext="SWA-Rollladen-Fahrzeitverlaengerung" />
+                                    </when>
+                                  </choose>
                                         </when>
                                       </choose>
                                   <!-- short-time operation only for a roller shutter, a blind turns the slats with "Stopp/Lamellenverstellung" -->
@@ -944,14 +968,12 @@
                                       <ComObjectRefRef RefId="%AID%_O-%TT%%CC%011_R-%TT%%CC%01102" />
                                     </when>
                                   </choose>
-                                  <!-- travel time measurement: started by KO, motor current of an external measurement -->
-                                  <choose ParamRefId="%AID%_UP-%TT%%CC%109_R-%TT%%CC%10901">
+                                  <!-- travel time measurement: started by KO -->
+                                  <choose ParamRefId="%AID%_P-%TT%00004_R-%TT%0000401">
                                     <when test="1">
-                                      <ComObjectRefRef RefId="%AID%_O-%TT%%CC%021_R-%TT%%CC%02101" />
-                                      <choose ParamRefId="%AID%_UP-%TT%%CC%112_R-%TT%%CC%11201">
-                                        <when test="0">
-                                          <ComObjectRefRef RefId="%AID%_O-%TT%%CC%022_R-%TT%%CC%02201" />
-                                          <ComObjectRefRef RefId="%AID%_O-%TT%%CC%023_R-%TT%%CC%02301" />
+                                      <choose ParamRefId="%AID%_UP-%TT%%CC%109_R-%TT%%CC%10901">
+                                        <when test="1">
+                                          <ComObjectRefRef RefId="%AID%_O-%TT%%CC%021_R-%TT%%CC%02101" />
                                         </when>
                                       </choose>
                                     </when>

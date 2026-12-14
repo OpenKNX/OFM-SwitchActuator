@@ -55,33 +55,17 @@ void SwitchActuatorChannel::setupShutter()
         return;
 
     _blind = ParamSWA_ChShutterType;
-    // "Automatische Fahrzeitmessung": end positions and travel times by the motor current from a KO: an existing KO of the
-    // device for each direction ("Bestehendes KO verwenden", number from the ETS, like OFM-Meter) or the own KOs
-    // "Motorstrom Auf/Ab" (measurement in another device). Without a usable KO like without measurement (travel time 45 s).
-    _shCurExternal = !ParamSWA_ChShutterCurrentExistingKo;
-    _shExtValid[0] = _shExtValid[1] = false;
-    if (_shCurExternal)
-    {
-        _shCurDelayMS = ParamSWA_ChShutterCurrentDelay;
-        _shAuto = ParamSWA_ChShutterAutoMeasure;
-    }
-    else
-    {
-        _shCurDelayMS = 0;
-        _shCurKo[0] = shutterCurrentKo(ParamSWA_ChShutterCurrentKoUp);
-        _shCurKo[1] = shutterCurrentKo(ParamSWA_ChShutterCurrentKoDown);
-        _shAuto = ParamSWA_ChShutterAutoMeasure && _shCurKo[0] > 0 && _shCurKo[1] > 0;
-        if (ParamSWA_ChShutterAutoMeasure && !_shAuto)
-            logInfoP("Roller shutter: no usable current KO, travel time measurement off");
-    }
+    // "Automatische Fahrzeitmessung": end positions and travel times by the motor current of the own relays (each relay
+    // its own measurement, passed by the application with SwitchActuatorModule::processCurrent()). The ETS offers it only
+    // with HardwareVariantCanMeasure. Without a current no end position is detected, the shutter moves by the time
+    // (travel time 45 s until the first measurement).
+    _shAuto = ParamSWA_ChShutterAutoMeasure;
     _shEndDetect = _shAuto;
     _shSwitchOffCurrent = _shAuto && ParamSWA_ChShutterSwitchOff;
     if (_blind)
         logDebugP("Blind, slats %u ms in %u steps", ParamSWA_ChBlindTurnTime, ParamSWA_ChBlindSteps);
-    if (_shAuto && _shCurExternal)
-        logDebugP("Roller shutter, travel time measurement below %u mA (external KO, delay %u ms), switch off %s", ParamSWA_ChShutterEndCurrent, _shCurDelayMS, _shSwitchOffCurrent ? "by current" : "after the time");
-    else if (_shAuto)
-        logDebugP("Roller shutter, travel time measurement below %u mA (KO %u/%u), switch off %s", ParamSWA_ChShutterEndCurrent, _shCurKo[0], _shCurKo[1], _shSwitchOffCurrent ? "by current" : "after the time");
+    if (_shAuto)
+        logDebugP("Roller shutter, travel time measurement below %u mA, switch off %s", ParamSWA_ChShutterEndCurrent, _shSwitchOffCurrent ? "by current" : "after the time");
     else
         logDebugP("Roller shutter, up %lu ms, down %lu ms", (unsigned long)shutterTravelMS(true), (unsigned long)shutterTravelMS(false));
     _shLastLoop = millis();
@@ -119,44 +103,16 @@ void SwitchActuatorChannel::processShutterScene(uint8_t sceneNumber)
     logDebugP("Roller shutter scene %u not configured", sceneNumber);
 }
 
-// existing current KO of a direction (number from the ETS), 0 = no usable KO
-uint16_t SwitchActuatorChannel::shutterCurrentKo(uint16_t number)
-{
-    if (number == 0 || number > MAIN_MaxKoNumber)
-        return 0;
-    // DPT 14.019 (4 bytes), another size could not be read as a current
-    if (knx.getGroupObject(number).valueSize() != 4)
-    {
-        logInfoP("Roller shutter: KO %u is not a current (DPT 14.019)", number);
-        return 0;
-    }
-    return number;
-}
-
-// motor current of a direction in A (absolute value), false while there is no value yet
+// motor current of a direction in A (absolute value): the measurement of the relay of this direction, false without a
+// recent value
 bool SwitchActuatorChannel::shutterReadCurrent(bool up, float &current)
 {
-    if (_shCurExternal)
-    {
-        const uint8_t idx = up ? 0 : 1;
-        if (!_shExtValid[idx])
-            return false;
-        current = _shExtCurrent[idx];
-        return true;
-    }
-
-    const uint16_t number = _shCurKo[up ? 0 : 1];
-    if (number == 0)
-        return false;
-    GroupObject &ko = knx.getGroupObject(number);
-    if (!ko.initialized())
-        return false;
-    current = fabsf((float)ko.value(DPT_Value_Electric_Current));
-    return true;
+    SwitchActuatorChannel *relay = shutterRelay(up);
+    return relay != nullptr && openknxSwitchActuatorModule.relayCurrent(relay->_channelIndex, current);
 }
 
-// end position detection: the motor current (polled from the KO) is below the threshold for a while (the motor's limit
-// switch has switched off), not in the first second after switching on (plus the delay of an external measurement)
+// end position detection: the motor current (latest measured value) is below the threshold for a while (the motor's
+// limit switch has switched off), not in the first second after switching on (start of the motor, delayed value)
 bool SwitchActuatorChannel::shutterEndDetected(SwitchActuatorChannel *relay, bool up, uint32_t dt)
 {
     if (!_shEndDetect || !relay->_outputOn)
@@ -169,7 +125,7 @@ bool SwitchActuatorChannel::shutterEndDetected(SwitchActuatorChannel *relay, boo
     _shRunMS += dt;
     // once per movement (with "nach Fahrzeitverlängerung" the relay stays on after the detection), only with a valid current
     float current;
-    if (_shEndSeen || _shRunMS < SWA_SHUTTER_END_START_MS + _shCurDelayMS || !shutterReadCurrent(up, current))
+    if (_shEndSeen || _shRunMS < SWA_SHUTTER_END_START_MS || !shutterReadCurrent(up, current))
         return false;
 
     if (current * 1000.0f < ParamSWA_ChShutterEndCurrent)
@@ -191,9 +147,8 @@ void SwitchActuatorChannel::startTravelMeasure()
 // end position reached (detected by the current): measured time, next phase of the measurement or running correction
 void SwitchActuatorChannel::shutterEndReached(bool up)
 {
-    // movement time of the motor: relay time without the detection, the delay of an external measurement, the start
-    // delay and the turn of the slats
-    const int32_t runMS = (int32_t)_shRunMS - SWA_SHUTTER_END_LOW_MS - (int32_t)_shCurDelayMS - shutterStartDelayMS() - (_blind ? (int32_t)ParamSWA_ChBlindTurnTime : 0);
+    // movement time of the motor: relay time without the detection, the start delay and the turn of the slats
+    const int32_t runMS = (int32_t)_shRunMS - SWA_SHUTTER_END_LOW_MS - shutterStartDelayMS() - (_blind ? (int32_t)ParamSWA_ChBlindTurnTime : 0);
     const uint8_t idx = up ? 0 : 1;
     logDebugP("Roller shutter end position %s detected by the current after %ld ms", up ? "top" : "bottom", (long)runMS);
 
@@ -279,17 +234,6 @@ bool SwitchActuatorChannel::processShutterInput(GroupObject &ko)
         case SWA_KoChBlindSlat:
             if (!locked && _blind)
                 slatGoto((uint8_t)ko.value(DPT_Scaling) / 100.0f);
-            return true;
-        case SWA_KoChShutterCurrentUp:
-        case SWA_KoChShutterCurrentDown:
-            // motor current of an external measurement (also while locked, the motor may move); one measurement for
-            // both directions sends to both KOs over the same group address
-            if (_shCurExternal)
-            {
-                const uint8_t idx = SWA_KoCalcIndex(ko.asap()) == SWA_KoChShutterCurrentUp ? 0 : 1;
-                _shExtCurrent[idx] = fabsf((float)ko.value(DPT_Value_Electric_Current));
-                _shExtValid[idx] = true;
-            }
             return true;
         case SWA_KoChShutterMeasure:
             if (!locked && _shAuto && (bool)ko.value(DPT_Trigger))

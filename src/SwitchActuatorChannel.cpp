@@ -897,6 +897,20 @@ void SwitchActuatorChannel::protectionOff(bool reactivate)
     }
 }
 
+void SwitchActuatorChannel::overloadOff()
+{
+    // roller shutter: the owner stops the movement (both relays off, position and status stay right)
+    const int8_t owner = openknxSwitchActuatorModule.shutterOwner(_channelIndex);
+    if (owner >= 0)
+    {
+        SwitchActuatorChannel *ownerChannel = openknxSwitchActuatorModule.getChannel(owner);
+        if (ownerChannel != nullptr)
+            ownerChannel->shutterStop();
+        return;
+    }
+    protectionOff(false);
+}
+
 void SwitchActuatorChannel::reactivate()
 {
     if (!_reactivatePending)

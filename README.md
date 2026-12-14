@@ -16,16 +16,24 @@ Der Schaltaktor misst nicht selbst. Wirkleistung, Strom, Spannung, Gesamtwerte u
 
 Die früheren Mess-Parameter und -KOs des Schaltaktors sind entfernt, ihre Ids werden nicht neu vergeben.
 
+### Überlastschutz
+
+Ohne ETS-Einstellung, nur mit `OPENKNX_SWA_OVERLOAD_CURRENT` im Board-Header (höchster Strom der Relais in mA, z. B.
+16000). Die Applikation übergibt jeden gemessenen Strom eines Relais an `SwitchActuatorModule::processCurrent(channelIndex,
+ampere)`, z. B. aus dem Messwert-Callback von OFM-PowerSensor (Messkanal n gehört zu Relais n); der Schaltaktor kennt das
+Messmodul nicht. Liegt der Strom über dem Grenzwert, wird das Relais sofort ausgeschaltet wie bei der Schutzabschaltung
+(auch bei Sperre und Treppenlicht, Status aus), ein Rollladen dieses Relais wird gestoppt. Ausgelöst wird einmal je
+Überschreitung: Der Kanal lässt sich wieder einschalten, liegt der Strom dann weiter darüber, schaltet er erneut ab. Ohne
+Konfiguration (Testmodus) und bei ausgeblendeten Kanälen wird nur das Relais ausgeschaltet. Es gibt kein KO, gemeldet wird
+nur im Log; einen Alarm auf dem Bus liefert ein Lastzustand von OFM-PowerSensor.
+
 ### Motorstrom des Rollladens
 
-Die automatische Fahrzeitmessung (Endlagenerkennung, laufende Fahrzeitkorrektur, „Relais ausschalten über Motorstrom“) liest den Strom aus einem KO, einstellbar unter „Bestehendes KO verwenden“ (wie in OFM-Meter):
+Die automatische Fahrzeitmessung (Endlagenerkennung, laufende Fahrzeitkorrektur, „Relais ausschalten über Motorstrom“) nutzt den Strom der eigenen Relais, den die Applikation über `processCurrent()` übergibt (siehe Überlastschutz): Strom Auf ist der Strom des Relais für Auf, Strom Ab der des Relais für Ab. Es gibt dafür keine ETS-Einstellung und keine KOs. Ein Wert älter als 5 s gilt nicht; ohne Strom wird keine Endlage erkannt, der Behang fährt nach der Zeit (bis zur ersten Messung 45 s).
 
-- **Ja:** je Richtung die Nummer eines bestehenden KOs im selben Gerät (`PT-KONumber` aus OGM-Common, 1 bis höchste KO-Nummer, DPT 14.019), ohne Gruppenadresse, z. B. das KO „Strom“ eines PWR-Kanals. Es gibt keine automatische Zuordnung. PWR schreibt jeden Messwert ins KO, auch ohne zu senden (`valueNoSend`), deshalb gibt es keine Verzögerung. Die Firmware liest das KO im Loop, ein KO mit anderer Größe als 4 Byte wird ignoriert.
-- **Nein:** die eigenen KOs „Motorstrom Auf“ und „Motorstrom Ab“ (K18/K19, DPT 14.019) empfangen den Strom einer Messung in einem anderen Gerät, bei einer gemeinsamen Messung über dieselbe Gruppenadresse. Die „Verzögerung der Strommessung“ verlängert die Anlaufsperre (1 s) und wird von der gemessenen Fahrzeit abgezogen.
+Die ETS bietet die Fahrzeitmessung nur mit `HardwareVariantCanMeasure` an (Modulparameter `P-%TT%00004`, ohne Speicher, von der Applikation per `Assign` gesetzt, wenn jedes Relais eine eigene Messung hat). Ohne den Parameter gibt es nur die manuellen Fahrzeiten. Der Standard der Fahrzeitmessung kommt aus `%SWA_ShutterAutoMeasureDefault%` (Modul 0, eine Applikation kann ihn per `op:config` ändern). Bis 2026-12-12 las die Fahrzeitmessung den Strom aus einem KO („Bestehendes KO verwenden“, „Motorstrom Auf/Ab“), die Kanal-Bytes 53–59 sind seitdem frei.
 
-Der Standard der Fahrzeitmessung kommt aus `%SWA_ShutterAutoMeasureDefault%` (Modul 0, eine Applikation kann ihn per `op:config` ändern). Ohne verwendbares bestehendes KO arbeitet der Behang wie ohne Fahrzeitmessung.
-
-`HardwareVariantCanMeasure` wertet das Modul nicht mehr aus (der Parameter bleibt für Applikationen, die ihn setzen). Die Lastüberwachung (Lastzustände mit Alarm-KOs) liegt nur in PWR und schaltet den Kanal nicht selbst ab. Soll ein Alarm abschalten, wird sein KO per Gruppenadresse mit dem Sperr-KO des Kanals verbunden („Bei Sperre aus“). Das funktioniert genauso mit einer Messung in einem anderen Gerät.
+Die Lastüberwachung (Lastzustände mit Alarm-KOs) liegt nur in PWR und schaltet den Kanal nicht selbst ab. Soll ein Alarm abschalten, wird sein KO per Gruppenadresse mit dem Sperr-KO des Kanals verbunden („Bei Sperre aus“). Das funktioniert genauso mit einer Messung in einem anderen Gerät.
 
 ## Senden nach dem Start
 
