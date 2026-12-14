@@ -507,9 +507,9 @@
               <Parameter Id="%AID%_P-%TT%00002" Name="CheckForOneChannel" ParameterType="%AID%_PT-CheckBox" Text="" Value="1" Access="None" />
               <!-- the hardware has front controls (buttons, "Frontbedienung"): default from %SWA_HasFrontControls%, an application
                    with a hardware selection can set it by Assign -->
-              <Parameter Id="%AID%_P-%TT%00036" Name="HardwareVariantHasFrontControls" ParameterType="%AID%_PT-CheckBox" Text="" Value="%SWA_HasFrontControls%" Access="None" />
+              <Parameter Id="%AID%_P-%TT%00035" Name="HardwareVariantHasFrontControls" ParameterType="%AID%_PT-CheckBox" Text="" Value="%SWA_HasFrontControls%" Access="None" />
               <!-- the hardware detects the loss of the (bus) voltage: default from %SWA_HasPowerLossDetection% -->
-              <Parameter Id="%AID%_P-%TT%00037" Name="HardwareVariantHasPowerLossDetection" ParameterType="%AID%_PT-CheckBox" Text="" Value="%SWA_HasPowerLossDetection%" Access="None" />
+              <Parameter Id="%AID%_P-%TT%00036" Name="HardwareVariantHasPowerLossDetection" ParameterType="%AID%_PT-CheckBox" Text="" Value="%SWA_HasPowerLossDetection%" Access="None" />
               <!-- hardware with power measurement (AB-SmartHouse variant): no longer evaluated by the module since 2026-11-28 (the roller
                    shutter reads the current from a KO, operating hours counters are in OFM-Meter), kept for applications that set it -->
               <Parameter Id="%AID%_P-%TT%00004" Name="HardwareVariantCanMeasure" ParameterType="%AID%_PT-OnOffYesNo" Text="" Value="0" Access="None"/>
@@ -558,8 +558,8 @@
             <ParameterRefs>
               <ParameterRef Id="%AID%_UP-%TT%00001_R-%TT%0000101" RefId="%AID%_UP-%TT%00001" />
               <ParameterRef Id="%AID%_P-%TT%00002_R-%TT%0000201" RefId="%AID%_P-%TT%00002" />
+              <ParameterRef Id="%AID%_P-%TT%00035_R-%TT%0003501" RefId="%AID%_P-%TT%00035" />
               <ParameterRef Id="%AID%_P-%TT%00036_R-%TT%0003601" RefId="%AID%_P-%TT%00036" />
-              <ParameterRef Id="%AID%_P-%TT%00037_R-%TT%0003701" RefId="%AID%_P-%TT%00037" />
               <ParameterRef Id="%AID%_UP-%TT%00003_R-%TT%0000301" RefId="%AID%_UP-%TT%00003" />
               <ParameterRef Id="%AID%_P-%TT%00004_R-%TT%0000401" RefId="%AID%_P-%TT%00004" />
               <ParameterRef Id="%AID%_UP-%TT%00015_R-%TT%0001501" RefId="%AID%_UP-%TT%00015" />
@@ -693,10 +693,10 @@
                 </choose>
 
                 <!-- HardwareVariantHasFrontControls is only used in this choose, so it needs an active ParameterRefRef (Access="None") -->
-                <ParameterRefRef RefId="%AID%_P-%TT%00036_R-%TT%0003601" />
+                <ParameterRefRef RefId="%AID%_P-%TT%00035_R-%TT%0003501" />
                 <!-- HardwareVariantHasPowerLossDetection is only used in a choose of the channel pages (Access="None") -->
-                <ParameterRefRef RefId="%AID%_P-%TT%00037_R-%TT%0003701" />
-                <choose ParamRefId="%AID%_P-%TT%00036_R-%TT%0003601">
+                <ParameterRefRef RefId="%AID%_P-%TT%00036_R-%TT%0003601" />
+                <choose ParamRefId="%AID%_P-%TT%00035_R-%TT%0003501">
                   <when test="1">
                     <ParameterSeparator Id="%AID%_PS-nnn" Text="" UIHint="HorizontalRuler" />
                     <ParameterSeparator Id="%AID%_PS-nnn" Text="Frontbedienung" UIHint="Headline" />

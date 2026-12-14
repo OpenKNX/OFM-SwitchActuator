@@ -9,9 +9,9 @@
             <op:param name="%ParamOffset%" value="21" increment="2" /> <!-- bytes 21-36 -->
             <op:param name="%Sl%" value="0" asLetter="true" increment="1" />
             <op:param name="%PPP%" value="26" increment="3" digits="3" />
-            <!-- roller shutter scenes: position and slat position (bytes 60-75, ids 116-131) -->
-            <op:param name="%ShOffset%" value="60" increment="2" />
-            <op:param name="%SPP%" value="116" increment="2" digits="3" />
+            <!-- roller shutter scenes: position and slat position (bytes 53-68, ids 107-122) -->
+            <op:param name="%ShOffset%" value="53" increment="2" />
+            <op:param name="%SPP%" value="107" increment="2" digits="3" />
           </op:part>
           <!-- coupling: info lines per other channel (followers of a main channel, pause of an interlocked channel) -->
           <op:part href="SwitchActuatorModule.sync.part.xml" name="SYNC" instances="%SWA_N%">
@@ -30,29 +30,29 @@
             <Parameters>
               <Parameter Id="%AID%_P-%TT%%CC%001" Name="Ch%C%Name" ParameterType="%AID%_PT-Text40Byte" Text="Beschreibung" Value="" />
               <!-- title of the channel page with channel, marker while suspended and description (SWA_ChannelTitle) -->
-              <Parameter Id="%AID%_P-%TT%%CC%133" Name="Ch%C%NameDisplay" ParameterType="%AID%_PT-Text80Byte" Text="Beschreibung (Anzeige)" Value="" Access="Read" op:configTransfer="never" />
+              <Parameter Id="%AID%_P-%TT%%CC%124" Name="Ch%C%NameDisplay" ParameterType="%AID%_PT-Text80Byte" Text="Beschreibung (Anzeige)" Value="" Access="Read" op:configTransfer="never" />
               <!-- name of the channel KOs ("{{0:SA A}}: ..."): the description, without one "SA A", for the owner of a roller shutter /
                    blind with channel B "SA A/B" (SWA_ChannelTitle), no memory -->
-              <Parameter Id="%AID%_P-%TT%%CC%136" Name="Ch%C%KoName" ParameterType="%AID%_PT-Text40Byte" Text="Name der Kommunikationsobjekte" Value="" Access="None" op:configTransfer="never" />
-              <Parameter Id="%AID%_P-%TT%%CC%051" Name="Ch%C%Number" ParameterType="%AID%_PT-ValueDpt5" Text="Nummer des Kanals" Value="%C%" Access="None" />
+              <Parameter Id="%AID%_P-%TT%%CC%126" Name="Ch%C%KoName" ParameterType="%AID%_PT-Text40Byte" Text="Name der Kommunikationsobjekte" Value="" Access="None" op:configTransfer="never" />
+              <!-- P-%TT%%CC%051 "Nummer des Kanals" (published, unused since 2026-12-14), P-%TT%%CC%052 (published): do not reuse the ids -->
               <!-- synchronous switching: channels synchronous to this channel (bit n-1 = channel n), calculated, no memory -->
               <Parameter Id="%AID%_P-%TT%%CC%073" Name="Ch%C%SyncFollowers" ParameterType="%AID%_PT-SWASyncFollowers" Text="Synchrone Kanäle" Value="0" Access="None" />
               <!-- interlock ("Verriegelung"): owner of a valid pair (channel that has chosen this channel), 0 = none, calculated by
                    SWA_Relation, no memory -->
-              <Parameter Id="%AID%_P-%TT%%CC%079" Name="Ch%C%InterlockOwner" ParameterType="%AID%_PT-SWASyncTarget" Text="Verriegelt durch Kanal" Value="0" Access="None" />
+              <Parameter Id="%AID%_P-%TT%%CC%076" Name="Ch%C%InterlockOwner" ParameterType="%AID%_PT-SWASyncTarget" Text="Verriegelt durch Kanal" Value="0" Access="None" />
               <!-- coupling of this channel, calculated by SWA_Relation, no memory: 0 free (also an invalid choice), 1 main channel of a
                    synchronous group (chosen by another channel), 2 synchronous channel (valid choice), 3 owner of a valid interlock,
                    4 interlocked by another channel, 5 not visible or not active. Synchronous switching and interlock exclude each other -->
               <!-- roller shutter, calculated by SWA_Relation, no memory: 0 none, 1 owner of a pair with "Rollladen aktivieren",
                    2 interlocked channel of such a pair (its page is hidden, the owner switches both relays) -->
-              <Parameter Id="%AID%_P-%TT%%CC%086" Name="Ch%C%ShutterMode" ParameterType="%AID%_PT-SWASyncTarget" Text="Rollladen" Value="0" Access="None" />
-              <Parameter Id="%AID%_P-%TT%%CC%081" Name="Ch%C%CouplingState" ParameterType="%AID%_PT-SWASyncTarget" Text="Kopplung" Value="0" Access="None" />
+              <Parameter Id="%AID%_P-%TT%%CC%081" Name="Ch%C%ShutterMode" ParameterType="%AID%_PT-SWASyncTarget" Text="Rollladen" Value="0" Access="None" />
+              <Parameter Id="%AID%_P-%TT%%CC%077" Name="Ch%C%CouplingState" ParameterType="%AID%_PT-SWASyncTarget" Text="Kopplung" Value="0" Access="None" />
               <Union SizeInBit="56">
                 <Memory CodeSegment="%AID%_RS-04-00000" Offset="0" BitOffset="0" />
                 <Parameter Id="%AID%_UP-%TT%%CC%002" Name="Ch%C%Active" ParameterType="%AID%_PT-SWAChannelActive" Offset="0" BitOffset="0" Text="Kanalaktivität" Value="0" />
                 <!-- like the logic channels: the channel keeps its settings and KOs but does nothing (until 2026-12-12 value 2
                      "Funktionslos" of Ch%C%Active, which used bits 0-1) -->
-                <Parameter Id="%AID%_UP-%TT%%CC%132" Name="Ch%C%Suspended" ParameterType="%AID%_PT-Suspended" Offset="0" BitOffset="1" Text="Suspendiert" Value="0" />
+                <Parameter Id="%AID%_UP-%TT%%CC%123" Name="Ch%C%Suspended" ParameterType="%AID%_PT-Suspended" Offset="0" BitOffset="1" Text="Suspendiert" Value="0" />
                 <!-- bit 2 free: was UP-%TT%%CC%050 "Synchron schalten" (published, replaced by the coupling), do not reuse the id -->
                 <Parameter Id="%AID%_UP-%TT%%CC%003" Name="Ch%C%OperationMode" ParameterType="%AID%_PT-OperationMode" Offset="0" BitOffset="3" Text="Betriebsmodus" Value="0" />
                 <Parameter Id="%AID%_UP-%TT%%CC%008" Name="Ch%C%CentralFunction" ParameterType="%AID%_PT-OnOffYesNo" Offset="0" BitOffset="4" Text="Zentralfunktion" Value="0" />
@@ -81,7 +81,7 @@
                 <!-- bit 2 free: was UP-%TT%%CC%053 "Messungen aktivieren" (published, measurement in OFM-PowerSensor), do not reuse the id -->
                 <!-- bit 3 free -->
                 <!-- only on the channel with the checked interlock box (owner) of a valid pair -->
-                <Parameter Id="%AID%_UP-%TT%%CC%085" Name="Ch%C%ShutterActive" ParameterType="%AID%_PT-OnOffYesNo" Offset="0" BitOffset="4" Text="Rollladen/Jalousie aktivieren" Value="0" />
+                <Parameter Id="%AID%_UP-%TT%%CC%080" Name="Ch%C%ShutterActive" ParameterType="%AID%_PT-OnOffYesNo" Offset="0" BitOffset="4" Text="Rollladen/Jalousie aktivieren" Value="0" />
                 <!-- 3 bits free -->
                 <Parameter Id="%AID%_UP-%TT%%CC%025" Name="Ch%C%SceneLearn" ParameterType="%AID%_PT-OnOffYesNo" Offset="0" BitOffset="7" Text="Szene lernen" Value="0" Access="None" />
               </Union>
@@ -102,7 +102,6 @@
                 <Parameter Id="%AID%_UP-%TT%%CC%070" Name="Ch%C%StairPrewarnBase" ParameterType="%AID%_PT-DelayBase10" Offset="0" BitOffset="0" Text="Vorwarnzeit" Value="0" />
                 <Parameter Id="%AID%_UP-%TT%%CC%071" Name="Ch%C%StairPrewarnTime" ParameterType="%AID%_PT-DelayTime" Offset="0" BitOffset="2" Text="Vorwarnzeit" Value="10" />
               </Union>
-              <!-- bytes 53-59 of the channel block free (until 2026-12-12 source of the motor current: existing KO, own KOs) -->
               <!-- the published ids UP-%TT%%CC%054 to UP-%TT%%CC%068 (send power, current and voltage, measurement in OFM-PowerSensor)
                    are not reused -->
               <!-- synchronous switching (replaces Ch%C%SyncSwitch): number of the main channel (0 = not synchronous) -->
@@ -114,57 +113,57 @@
               <Union SizeInBit="24">
                 <Memory CodeSegment="%AID%_RS-04-00000" Offset="18" BitOffset="0" />
                 <!-- valid interlocked channel (1 based), 0 = none, calculated by SWA_Relation -->
-                <Parameter Id="%AID%_UP-%TT%%CC%076" Name="Ch%C%InterlockTarget" ParameterType="%AID%_PT-SWASyncTarget" Offset="0" BitOffset="0" Text="Verriegelt mit Kanal" Value="0" Access="None" />
-                <Parameter Id="%AID%_UP-%TT%%CC%077" Name="Ch%C%InterlockPause" ParameterType="%AID%_PT-SWAInterlockPause" Offset="1" BitOffset="0" Text="Umschaltpause" Value="500" SuffixText="ms" />
+                <Parameter Id="%AID%_UP-%TT%%CC%074" Name="Ch%C%InterlockTarget" ParameterType="%AID%_PT-SWASyncTarget" Offset="0" BitOffset="0" Text="Verriegelt mit Kanal" Value="0" Access="None" />
+                <Parameter Id="%AID%_UP-%TT%%CC%075" Name="Ch%C%InterlockPause" ParameterType="%AID%_PT-SWAInterlockPause" Offset="1" BitOffset="0" Text="Umschaltpause" Value="500" SuffixText="ms" />
               </Union>
               <!-- roller shutter / blind: which KOs are shown, ETS only (the firmware does not need them, a KO without GA does no harm) -->
               <!-- coupling (field "Kopplung"): kind of coupling chosen in this channel (with the list "Kanal", Ch%C%CouplingChannel<n>),
                    ETS only, and the coupling of the channel for the overview on the page "Kanalauswahl" (SWA_Relation) -->
               <!-- "Kanal" of the coupling: always all channels of the module (Kanal A ... PT-SWACouplingChannel%SWA_N%), SWA_checkCoupling
                    rejects an invalid choice (own channel, channel not on the hardware ...), no memory -->
-              <Parameter Id="%AID%_P-%TT%%CC%135" Name="Ch%C%CouplingChannel" ParameterType="%AID%_PT-SWACouplingChannel%SWA_N%" Text="Kanal" Value="0" />
-              <Parameter Id="%AID%_P-%TT%%CC%083" Name="Ch%C%CouplingType" ParameterType="%AID%_PT-SWACouplingType" Text="Kopplung" Value="0" />
-              <Parameter Id="%AID%_P-%TT%%CC%084" Name="Ch%C%CouplingInfo" ParameterType="%AID%_PT-SWACouplingInfo" Text="Kopplung" Value="0" Access="Read" />
-              <Parameter Id="%AID%_P-%TT%%CC%104" Name="Ch%C%ShKoReference" ParameterType="%AID%_PT-OnOffYesNo" Text="Objekt für Referenzfahrt" Value="0" />
-              <Parameter Id="%AID%_P-%TT%%CC%105" Name="Ch%C%ShKoPosition" ParameterType="%AID%_PT-OnOffYesNo" Text="Objekte für absolute Position" Value="1" />
-              <Parameter Id="%AID%_P-%TT%%CC%106" Name="Ch%C%ShKoPositionStatus" ParameterType="%AID%_PT-OnOffYesNo" Text="Status aktuelle Position" Value="1" />
-              <Parameter Id="%AID%_P-%TT%%CC%107" Name="Ch%C%ShKoMoving" ParameterType="%AID%_PT-OnOffYesNo" Text="Status Fahrbewegung" Value="0" />
-              <Parameter Id="%AID%_P-%TT%%CC%108" Name="Ch%C%ShKoDirection" ParameterType="%AID%_PT-OnOffYesNo" Text="Status Richtung und Endlagen" Value="0" />
+              <Parameter Id="%AID%_P-%TT%%CC%125" Name="Ch%C%CouplingChannel" ParameterType="%AID%_PT-SWACouplingChannel%SWA_N%" Text="Kanal" Value="0" />
+              <Parameter Id="%AID%_P-%TT%%CC%078" Name="Ch%C%CouplingType" ParameterType="%AID%_PT-SWACouplingType" Text="Kopplung" Value="0" />
+              <Parameter Id="%AID%_P-%TT%%CC%079" Name="Ch%C%CouplingInfo" ParameterType="%AID%_PT-SWACouplingInfo" Text="Kopplung" Value="0" Access="Read" />
+              <Parameter Id="%AID%_P-%TT%%CC%099" Name="Ch%C%ShKoReference" ParameterType="%AID%_PT-OnOffYesNo" Text="Objekt für Referenzfahrt" Value="0" />
+              <Parameter Id="%AID%_P-%TT%%CC%100" Name="Ch%C%ShKoPosition" ParameterType="%AID%_PT-OnOffYesNo" Text="Objekte für absolute Position" Value="1" />
+              <Parameter Id="%AID%_P-%TT%%CC%101" Name="Ch%C%ShKoPositionStatus" ParameterType="%AID%_PT-OnOffYesNo" Text="Status aktuelle Position" Value="1" />
+              <Parameter Id="%AID%_P-%TT%%CC%102" Name="Ch%C%ShKoMoving" ParameterType="%AID%_PT-OnOffYesNo" Text="Status Fahrbewegung" Value="0" />
+              <Parameter Id="%AID%_P-%TT%%CC%103" Name="Ch%C%ShKoDirection" ParameterType="%AID%_PT-OnOffYesNo" Text="Status Richtung und Endlagen" Value="0" />
               <!-- roller shutter ("Rollladen") or blind ("Jalousie"), only on the owner of an interlocked pair, no bytes free;
-                   the scene positions are in bytes 60-75 (SwitchActuatorModule.parts.xml) -->
+                   the scene positions are in bytes 53-68 (SwitchActuatorModule.parts.xml) -->
               <Union SizeInBit="128">
                 <Memory CodeSegment="%AID%_RS-04-00000" Offset="37" BitOffset="0" />
                 <!-- manual travel times in seconds (only without "Automatische Fahrzeitmessung"), "gleich": the up time for both directions -->
-                <Parameter Id="%AID%_UP-%TT%%CC%088" Name="Ch%C%ShutterUpTime" ParameterType="%AID%_PT-SWAShutterTravelTime" Offset="0" BitOffset="0" Text="Fahrzeit Auf" Value="45" SuffixText="s" />
-                <Parameter Id="%AID%_UP-%TT%%CC%089" Name="Ch%C%ShutterDownTime" ParameterType="%AID%_PT-SWAShutterTravelTime" Offset="2" BitOffset="0" Text="Fahrzeit Ab" Value="45" SuffixText="s" />
-                <Parameter Id="%AID%_UP-%TT%%CC%087" Name="Ch%C%ShutterDirection" ParameterType="%AID%_PT-SWAShutterDirection" Offset="4" BitOffset="0" Text="Fahrtrichtung" Value="0" />
-                <Parameter Id="%AID%_UP-%TT%%CC%091" Name="Ch%C%ShutterLockAction" ParameterType="%AID%_PT-SWAShutterAction" Offset="4" BitOffset="1" Text="bei Sperren" Value="0" />
-                <Parameter Id="%AID%_UP-%TT%%CC%092" Name="Ch%C%ShutterUnlockAction" ParameterType="%AID%_PT-SWAShutterAction" Offset="4" BitOffset="3" Text="bei Entsperren" Value="0" />
-                <Parameter Id="%AID%_UP-%TT%%CC%093" Name="Ch%C%ShutterType" ParameterType="%AID%_PT-SWAShutterType" Offset="4" BitOffset="5" Text="Art des Behangs" Value="0" />
-                <Parameter Id="%AID%_UP-%TT%%CC%096" Name="Ch%C%BlindSlatRestore" ParameterType="%AID%_PT-SWABlindSlatRestore" Offset="4" BitOffset="6" Text="Lamellen nach Positionsfahrt" Value="0" />
+                <Parameter Id="%AID%_UP-%TT%%CC%083" Name="Ch%C%ShutterUpTime" ParameterType="%AID%_PT-SWAShutterTravelTime" Offset="0" BitOffset="0" Text="Fahrzeit Auf" Value="45" SuffixText="s" />
+                <Parameter Id="%AID%_UP-%TT%%CC%084" Name="Ch%C%ShutterDownTime" ParameterType="%AID%_PT-SWAShutterTravelTime" Offset="2" BitOffset="0" Text="Fahrzeit Ab" Value="45" SuffixText="s" />
+                <Parameter Id="%AID%_UP-%TT%%CC%082" Name="Ch%C%ShutterDirection" ParameterType="%AID%_PT-SWAShutterDirection" Offset="4" BitOffset="0" Text="Fahrtrichtung" Value="0" />
+                <Parameter Id="%AID%_UP-%TT%%CC%086" Name="Ch%C%ShutterLockAction" ParameterType="%AID%_PT-SWAShutterAction" Offset="4" BitOffset="1" Text="bei Sperren" Value="0" />
+                <Parameter Id="%AID%_UP-%TT%%CC%087" Name="Ch%C%ShutterUnlockAction" ParameterType="%AID%_PT-SWAShutterAction" Offset="4" BitOffset="3" Text="bei Entsperren" Value="0" />
+                <Parameter Id="%AID%_UP-%TT%%CC%088" Name="Ch%C%ShutterType" ParameterType="%AID%_PT-SWAShutterType" Offset="4" BitOffset="5" Text="Art des Behangs" Value="0" />
+                <Parameter Id="%AID%_UP-%TT%%CC%091" Name="Ch%C%BlindSlatRestore" ParameterType="%AID%_PT-SWABlindSlatRestore" Offset="4" BitOffset="6" Text="Lamellen nach Positionsfahrt" Value="0" />
                 <!-- travel times measured by the motor current of the own relays (SwitchActuatorModule::processCurrent(), only with HardwareVariantCanMeasure) -->
-                <Parameter Id="%AID%_UP-%TT%%CC%109" Name="Ch%C%ShutterAutoMeasure" ParameterType="%AID%_PT-OnOffYesNo" Offset="4" BitOffset="7" Text="Automatische Fahrzeitmessung" Value="%SWA_ShutterAutoMeasureDefault%" />
-                <Parameter Id="%AID%_UP-%TT%%CC%090" Name="Ch%C%ShutterOverrun" ParameterType="%AID%_PT-SWAShutterOverrun" Offset="5" BitOffset="0" Text="Fahrzeitverlängerung" Value="5" SuffixText="%" />
-                <Parameter Id="%AID%_UP-%TT%%CC%094" Name="Ch%C%BlindTurnTime" ParameterType="%AID%_PT-SWABlindTurnTime" Offset="6" BitOffset="0" Text="Wendezeit der Lamellen" Value="1500" SuffixText="ms" />
-                <Parameter Id="%AID%_UP-%TT%%CC%095" Name="Ch%C%BlindSteps" ParameterType="%AID%_PT-SWABlindSteps" Offset="8" BitOffset="0" Text="Schritte für eine Wendung" Value="5" />
-                <Parameter Id="%AID%_UP-%TT%%CC%097" Name="Ch%C%ShutterEndCurrent" ParameterType="%AID%_PT-SWAShutterEndCurrent" Offset="9" BitOffset="0" Text="Stromschwelle" Value="50" SuffixText="mA" />
-                <Parameter Id="%AID%_UP-%TT%%CC%098" Name="Ch%C%ShutterTimeMode" ParameterType="%AID%_PT-SWAShutterTimeMode" Offset="11" BitOffset="0" Text="Fahrzeit für Auf/Ab" Value="0" />
-                <Parameter Id="%AID%_UP-%TT%%CC%099" Name="Ch%C%ShutterShortActive" ParameterType="%AID%_PT-OnOffYesNo" Offset="11" BitOffset="1" Text="Kurzzeitbetrieb" Value="0" />
-                <Parameter Id="%AID%_UP-%TT%%CC%101" Name="Ch%C%ShutterUpDownStop" ParameterType="%AID%_PT-OnOffYesNo" Offset="11" BitOffset="2" Text="Auf/Ab kann stoppen" Value="0" />
-                <Parameter Id="%AID%_UP-%TT%%CC%110" Name="Ch%C%ShutterAutoCorrect" ParameterType="%AID%_PT-OnOffYesNo" Offset="11" BitOffset="3" Text="Laufende Fahrzeitkorrektur" Value="1" />
-                <Parameter Id="%AID%_UP-%TT%%CC%111" Name="Ch%C%ShutterSwitchOff" ParameterType="%AID%_PT-SWAShutterSwitchOff" Offset="11" BitOffset="4" Text="Relais ausschalten" Value="1" />
+                <Parameter Id="%AID%_UP-%TT%%CC%104" Name="Ch%C%ShutterAutoMeasure" ParameterType="%AID%_PT-OnOffYesNo" Offset="4" BitOffset="7" Text="Automatische Fahrzeitmessung" Value="%SWA_ShutterAutoMeasureDefault%" />
+                <Parameter Id="%AID%_UP-%TT%%CC%085" Name="Ch%C%ShutterOverrun" ParameterType="%AID%_PT-SWAShutterOverrun" Offset="5" BitOffset="0" Text="Fahrzeitverlängerung" Value="5" SuffixText="%" />
+                <Parameter Id="%AID%_UP-%TT%%CC%089" Name="Ch%C%BlindTurnTime" ParameterType="%AID%_PT-SWABlindTurnTime" Offset="6" BitOffset="0" Text="Wendezeit der Lamellen" Value="1500" SuffixText="ms" />
+                <Parameter Id="%AID%_UP-%TT%%CC%090" Name="Ch%C%BlindSteps" ParameterType="%AID%_PT-SWABlindSteps" Offset="8" BitOffset="0" Text="Schritte für eine Wendung" Value="5" />
+                <Parameter Id="%AID%_UP-%TT%%CC%092" Name="Ch%C%ShutterEndCurrent" ParameterType="%AID%_PT-SWAShutterEndCurrent" Offset="9" BitOffset="0" Text="Stromschwelle" Value="50" SuffixText="mA" />
+                <Parameter Id="%AID%_UP-%TT%%CC%093" Name="Ch%C%ShutterTimeMode" ParameterType="%AID%_PT-SWAShutterTimeMode" Offset="11" BitOffset="0" Text="Fahrzeit für Auf/Ab" Value="0" />
+                <Parameter Id="%AID%_UP-%TT%%CC%094" Name="Ch%C%ShutterShortActive" ParameterType="%AID%_PT-OnOffYesNo" Offset="11" BitOffset="1" Text="Kurzzeitbetrieb" Value="0" />
+                <Parameter Id="%AID%_UP-%TT%%CC%096" Name="Ch%C%ShutterUpDownStop" ParameterType="%AID%_PT-OnOffYesNo" Offset="11" BitOffset="2" Text="Auf/Ab kann stoppen" Value="0" />
+                <Parameter Id="%AID%_UP-%TT%%CC%105" Name="Ch%C%ShutterAutoCorrect" ParameterType="%AID%_PT-OnOffYesNo" Offset="11" BitOffset="3" Text="Laufende Fahrzeitkorrektur" Value="1" />
+                <Parameter Id="%AID%_UP-%TT%%CC%106" Name="Ch%C%ShutterSwitchOff" ParameterType="%AID%_PT-SWAShutterSwitchOff" Offset="11" BitOffset="4" Text="Relais ausschalten" Value="1" />
                 <!-- bits 5-7 free -->
-                <Parameter Id="%AID%_UP-%TT%%CC%100" Name="Ch%C%ShutterShortTime" ParameterType="%AID%_PT-SWAShutterShortTime" Offset="12" BitOffset="0" Text="Dauer Kurzzeitbetrieb" Value="300" SuffixText="ms" />
-                <Parameter Id="%AID%_UP-%TT%%CC%102" Name="Ch%C%ShutterStartDelay" ParameterType="%AID%_PT-SWAShutterMotorDelay" Offset="14" BitOffset="0" Text="Einschaltverzögerung Motor" Value="20" />
-                <Parameter Id="%AID%_UP-%TT%%CC%103" Name="Ch%C%ShutterStopDelay" ParameterType="%AID%_PT-SWAShutterMotorDelay" Offset="15" BitOffset="0" Text="Ausschaltverzögerung Motor" Value="20" />
+                <Parameter Id="%AID%_UP-%TT%%CC%095" Name="Ch%C%ShutterShortTime" ParameterType="%AID%_PT-SWAShutterShortTime" Offset="12" BitOffset="0" Text="Dauer Kurzzeitbetrieb" Value="300" SuffixText="ms" />
+                <Parameter Id="%AID%_UP-%TT%%CC%097" Name="Ch%C%ShutterStartDelay" ParameterType="%AID%_PT-SWAShutterMotorDelay" Offset="14" BitOffset="0" Text="Einschaltverzögerung Motor" Value="20" />
+                <Parameter Id="%AID%_UP-%TT%%CC%098" Name="Ch%C%ShutterStopDelay" ParameterType="%AID%_PT-SWAShutterMotorDelay" Offset="15" BitOffset="0" Text="Ausschaltverzögerung Motor" Value="20" />
               </Union>
               <op:usePart name="SCENE" xpath="//Static/Parameters/*" instanceFrom="1" instanceTo="8" />
             </Parameters>
             <ParameterRefs>
               <ParameterRef Id="%AID%_P-%TT%%CC%001_R-%TT%%CC%00101" RefId="%AID%_P-%TT%%CC%001" />              <ParameterRef Id="%AID%_UP-%TT%%CC%002_R-%TT%%CC%00201" RefId="%AID%_UP-%TT%%CC%002" />
-              <ParameterRef Id="%AID%_UP-%TT%%CC%132_R-%TT%%CC%13201" RefId="%AID%_UP-%TT%%CC%132" />
-              <ParameterRef Id="%AID%_P-%TT%%CC%133_R-%TT%%CC%13301" RefId="%AID%_P-%TT%%CC%133" />
-              <ParameterRef Id="%AID%_P-%TT%%CC%136_R-%TT%%CC%13601" RefId="%AID%_P-%TT%%CC%136" />
+              <ParameterRef Id="%AID%_UP-%TT%%CC%123_R-%TT%%CC%12301" RefId="%AID%_UP-%TT%%CC%123" />
+              <ParameterRef Id="%AID%_P-%TT%%CC%124_R-%TT%%CC%12401" RefId="%AID%_P-%TT%%CC%124" />
+              <ParameterRef Id="%AID%_P-%TT%%CC%126_R-%TT%%CC%12601" RefId="%AID%_P-%TT%%CC%126" />
               <ParameterRef Id="%AID%_UP-%TT%%CC%003_R-%TT%%CC%00301" RefId="%AID%_UP-%TT%%CC%003" />
               <ParameterRef Id="%AID%_UP-%TT%%CC%004_R-%TT%%CC%00401" RefId="%AID%_UP-%TT%%CC%004" />
               <ParameterRef Id="%AID%_UP-%TT%%CC%005_R-%TT%%CC%00501" RefId="%AID%_UP-%TT%%CC%005" />
@@ -193,44 +192,43 @@
               <ParameterRef Id="%AID%_UP-%TT%%CC%071_R-%TT%%CC%07101" RefId="%AID%_UP-%TT%%CC%071" />
 
               <op:usePart name="SCENE" xpath="//Static/ParameterRefs/*" instanceFrom="1" instanceTo="8" />
-              <ParameterRef Id="%AID%_P-%TT%%CC%051_R-%TT%%CC%05101" RefId="%AID%_P-%TT%%CC%051" />
               
               <ParameterRef Id="%AID%_UP-%TT%%CC%072_R-%TT%%CC%07201" RefId="%AID%_UP-%TT%%CC%072" />
               <ParameterRef Id="%AID%_P-%TT%%CC%073_R-%TT%%CC%07301" RefId="%AID%_P-%TT%%CC%073" />
-              <ParameterRef Id="%AID%_UP-%TT%%CC%076_R-%TT%%CC%07601" RefId="%AID%_UP-%TT%%CC%076" />
-              <ParameterRef Id="%AID%_UP-%TT%%CC%077_R-%TT%%CC%07701" RefId="%AID%_UP-%TT%%CC%077" />
-              <ParameterRef Id="%AID%_P-%TT%%CC%079_R-%TT%%CC%07901" RefId="%AID%_P-%TT%%CC%079" />
+              <ParameterRef Id="%AID%_UP-%TT%%CC%074_R-%TT%%CC%07401" RefId="%AID%_UP-%TT%%CC%074" />
+              <ParameterRef Id="%AID%_UP-%TT%%CC%075_R-%TT%%CC%07501" RefId="%AID%_UP-%TT%%CC%075" />
+              <ParameterRef Id="%AID%_P-%TT%%CC%076_R-%TT%%CC%07601" RefId="%AID%_P-%TT%%CC%076" />
+              <ParameterRef Id="%AID%_P-%TT%%CC%077_R-%TT%%CC%07701" RefId="%AID%_P-%TT%%CC%077" />
+              <ParameterRef Id="%AID%_UP-%TT%%CC%080_R-%TT%%CC%08001" RefId="%AID%_UP-%TT%%CC%080" />
               <ParameterRef Id="%AID%_P-%TT%%CC%081_R-%TT%%CC%08101" RefId="%AID%_P-%TT%%CC%081" />
+              <ParameterRef Id="%AID%_UP-%TT%%CC%082_R-%TT%%CC%08201" RefId="%AID%_UP-%TT%%CC%082" />
+              <ParameterRef Id="%AID%_UP-%TT%%CC%083_R-%TT%%CC%08301" RefId="%AID%_UP-%TT%%CC%083" />
+              <ParameterRef Id="%AID%_UP-%TT%%CC%084_R-%TT%%CC%08401" RefId="%AID%_UP-%TT%%CC%084" />
               <ParameterRef Id="%AID%_UP-%TT%%CC%085_R-%TT%%CC%08501" RefId="%AID%_UP-%TT%%CC%085" />
-              <ParameterRef Id="%AID%_P-%TT%%CC%086_R-%TT%%CC%08601" RefId="%AID%_P-%TT%%CC%086" />
+              <ParameterRef Id="%AID%_UP-%TT%%CC%086_R-%TT%%CC%08601" RefId="%AID%_UP-%TT%%CC%086" />
               <ParameterRef Id="%AID%_UP-%TT%%CC%087_R-%TT%%CC%08701" RefId="%AID%_UP-%TT%%CC%087" />
               <ParameterRef Id="%AID%_UP-%TT%%CC%088_R-%TT%%CC%08801" RefId="%AID%_UP-%TT%%CC%088" />
               <ParameterRef Id="%AID%_UP-%TT%%CC%089_R-%TT%%CC%08901" RefId="%AID%_UP-%TT%%CC%089" />
               <ParameterRef Id="%AID%_UP-%TT%%CC%090_R-%TT%%CC%09001" RefId="%AID%_UP-%TT%%CC%090" />
               <ParameterRef Id="%AID%_UP-%TT%%CC%091_R-%TT%%CC%09101" RefId="%AID%_UP-%TT%%CC%091" />
+              <ParameterRef Id="%AID%_UP-%TT%%CC%104_R-%TT%%CC%10401" RefId="%AID%_UP-%TT%%CC%104" />
+              <ParameterRef Id="%AID%_UP-%TT%%CC%105_R-%TT%%CC%10501" RefId="%AID%_UP-%TT%%CC%105" />
+              <ParameterRef Id="%AID%_UP-%TT%%CC%106_R-%TT%%CC%10601" RefId="%AID%_UP-%TT%%CC%106" />
               <ParameterRef Id="%AID%_UP-%TT%%CC%092_R-%TT%%CC%09201" RefId="%AID%_UP-%TT%%CC%092" />
               <ParameterRef Id="%AID%_UP-%TT%%CC%093_R-%TT%%CC%09301" RefId="%AID%_UP-%TT%%CC%093" />
               <ParameterRef Id="%AID%_UP-%TT%%CC%094_R-%TT%%CC%09401" RefId="%AID%_UP-%TT%%CC%094" />
               <ParameterRef Id="%AID%_UP-%TT%%CC%095_R-%TT%%CC%09501" RefId="%AID%_UP-%TT%%CC%095" />
               <ParameterRef Id="%AID%_UP-%TT%%CC%096_R-%TT%%CC%09601" RefId="%AID%_UP-%TT%%CC%096" />
-              <ParameterRef Id="%AID%_UP-%TT%%CC%109_R-%TT%%CC%10901" RefId="%AID%_UP-%TT%%CC%109" />
-              <ParameterRef Id="%AID%_UP-%TT%%CC%110_R-%TT%%CC%11001" RefId="%AID%_UP-%TT%%CC%110" />
-              <ParameterRef Id="%AID%_UP-%TT%%CC%111_R-%TT%%CC%11101" RefId="%AID%_UP-%TT%%CC%111" />
               <ParameterRef Id="%AID%_UP-%TT%%CC%097_R-%TT%%CC%09701" RefId="%AID%_UP-%TT%%CC%097" />
               <ParameterRef Id="%AID%_UP-%TT%%CC%098_R-%TT%%CC%09801" RefId="%AID%_UP-%TT%%CC%098" />
-              <ParameterRef Id="%AID%_UP-%TT%%CC%099_R-%TT%%CC%09901" RefId="%AID%_UP-%TT%%CC%099" />
-              <ParameterRef Id="%AID%_UP-%TT%%CC%100_R-%TT%%CC%10001" RefId="%AID%_UP-%TT%%CC%100" />
-              <ParameterRef Id="%AID%_UP-%TT%%CC%101_R-%TT%%CC%10101" RefId="%AID%_UP-%TT%%CC%101" />
-              <ParameterRef Id="%AID%_UP-%TT%%CC%102_R-%TT%%CC%10201" RefId="%AID%_UP-%TT%%CC%102" />
-              <ParameterRef Id="%AID%_UP-%TT%%CC%103_R-%TT%%CC%10301" RefId="%AID%_UP-%TT%%CC%103" />
-              <ParameterRef Id="%AID%_P-%TT%%CC%083_R-%TT%%CC%08301" RefId="%AID%_P-%TT%%CC%083" />
-              <ParameterRef Id="%AID%_P-%TT%%CC%084_R-%TT%%CC%08401" RefId="%AID%_P-%TT%%CC%084" />
-              <ParameterRef Id="%AID%_P-%TT%%CC%135_R-%TT%%CC%13501" RefId="%AID%_P-%TT%%CC%135" />
-              <ParameterRef Id="%AID%_P-%TT%%CC%104_R-%TT%%CC%10401" RefId="%AID%_P-%TT%%CC%104" />
-              <ParameterRef Id="%AID%_P-%TT%%CC%105_R-%TT%%CC%10501" RefId="%AID%_P-%TT%%CC%105" />
-              <ParameterRef Id="%AID%_P-%TT%%CC%106_R-%TT%%CC%10601" RefId="%AID%_P-%TT%%CC%106" />
-              <ParameterRef Id="%AID%_P-%TT%%CC%107_R-%TT%%CC%10701" RefId="%AID%_P-%TT%%CC%107" />
-              <ParameterRef Id="%AID%_P-%TT%%CC%108_R-%TT%%CC%10801" RefId="%AID%_P-%TT%%CC%108" />
+              <ParameterRef Id="%AID%_P-%TT%%CC%078_R-%TT%%CC%07801" RefId="%AID%_P-%TT%%CC%078" />
+              <ParameterRef Id="%AID%_P-%TT%%CC%079_R-%TT%%CC%07901" RefId="%AID%_P-%TT%%CC%079" />
+              <ParameterRef Id="%AID%_P-%TT%%CC%125_R-%TT%%CC%12501" RefId="%AID%_P-%TT%%CC%125" />
+              <ParameterRef Id="%AID%_P-%TT%%CC%099_R-%TT%%CC%09901" RefId="%AID%_P-%TT%%CC%099" />
+              <ParameterRef Id="%AID%_P-%TT%%CC%100_R-%TT%%CC%10001" RefId="%AID%_P-%TT%%CC%100" />
+              <ParameterRef Id="%AID%_P-%TT%%CC%101_R-%TT%%CC%10101" RefId="%AID%_P-%TT%%CC%101" />
+              <ParameterRef Id="%AID%_P-%TT%%CC%102_R-%TT%%CC%10201" RefId="%AID%_P-%TT%%CC%102" />
+              <ParameterRef Id="%AID%_P-%TT%%CC%103_R-%TT%%CC%10301" RefId="%AID%_P-%TT%%CC%103" />
             </ParameterRefs>
             <ComObjectTable>
               <ComObject Id="%AID%_O-%TT%%CC%001" Name="Ch%C%Switch" Number="%K0%" ObjectSize="1 Bit" Text="Schalten" FunctionText="SA %Z%: Eingang, Schalten" ReadFlag="Disabled" WriteFlag="Enabled" CommunicationFlag="Enabled" TransmitFlag="Disabled" UpdateFlag="Enabled" ReadOnInitFlag="Disabled" DatapointType="DPST-1-1" />
@@ -253,38 +251,37 @@
               <ComObject Id="%AID%_O-%TT%%CC%019" Name="Ch%C%ShutterReference" Number="%K15%" ObjectSize="1 Bit" Text="Referenzfahrt" FunctionText="SA %Z%: Eingang, Trigger" ReadFlag="Disabled" WriteFlag="Enabled" CommunicationFlag="Enabled" TransmitFlag="Disabled" UpdateFlag="Enabled" ReadOnInitFlag="Disabled" DatapointType="DPST-1-17" />
               <ComObject Id="%AID%_O-%TT%%CC%021" Name="Ch%C%ShutterMeasure" Number="%K17%" ObjectSize="1 Bit" Text="Fahrzeitmessung starten" FunctionText="SA %Z%: Eingang, Trigger" ReadFlag="Disabled" WriteFlag="Enabled" CommunicationFlag="Enabled" TransmitFlag="Disabled" UpdateFlag="Enabled" ReadOnInitFlag="Disabled" DatapointType="DPST-1-17" />
               <ComObject Id="%AID%_O-%TT%%CC%020" Name="Ch%C%ShutterDirectionStatus" Number="%K16%" ObjectSize="1 Bit" Text="Status Richtung" FunctionText="SA %Z%: Ausgang, Auf/Ab" ReadFlag="Enabled" WriteFlag="Disabled" CommunicationFlag="Enabled" TransmitFlag="Enabled" UpdateFlag="Disabled" ReadOnInitFlag="Disabled" DatapointType="DPST-1-8" />
-              <!-- roller shutter: motor current of an external measurement for up and down (travel time measurement, "Bestehendes KO verwenden" = Nein) -->
             </ComObjectTable>
             <ComObjectRefs>
-              <!-- main channel of a synchronous group (mask P-078 != 0): KOs for the whole group as "SA Gruppe X" -->
-              <ComObjectRef Id="%AID%_O-%TT%%CC%001_R-%TT%%CC%00101" RefId="%AID%_O-%TT%%CC%001" Text="{{0:SA %Z%}}: Schalten" TextParameterRefId="%AID%_P-%TT%%CC%136_R-%TT%%CC%13601" />
+              <!-- main channel of a synchronous group (mask P-073 != 0): KOs for the whole group as "SA Gruppe X" -->
+              <ComObjectRef Id="%AID%_O-%TT%%CC%001_R-%TT%%CC%00101" RefId="%AID%_O-%TT%%CC%001" Text="{{0:SA %Z%}}: Schalten" TextParameterRefId="%AID%_P-%TT%%CC%126_R-%TT%%CC%12601" />
               <ComObjectRef Id="%AID%_O-%TT%%CC%001_R-%TT%%CC%00102" RefId="%AID%_O-%TT%%CC%001" Text="{{0:SA Gruppe %Z%}}: Schalten" FunctionText="SA Gruppe %Z%: Eingang, Schalten" TextParameterRefId="%AID%_P-%TT%%CC%001_R-%TT%%CC%00101" />
-              <ComObjectRef Id="%AID%_O-%TT%%CC%002_R-%TT%%CC%00201" RefId="%AID%_O-%TT%%CC%002" Text="{{0:SA %Z%}}: Status" TextParameterRefId="%AID%_P-%TT%%CC%136_R-%TT%%CC%13601" />
+              <ComObjectRef Id="%AID%_O-%TT%%CC%002_R-%TT%%CC%00201" RefId="%AID%_O-%TT%%CC%002" Text="{{0:SA %Z%}}: Status" TextParameterRefId="%AID%_P-%TT%%CC%126_R-%TT%%CC%12601" />
               <ComObjectRef Id="%AID%_O-%TT%%CC%002_R-%TT%%CC%00202" RefId="%AID%_O-%TT%%CC%002" Text="{{0:SA Gruppe %Z%}}: Status" FunctionText="SA Gruppe %Z%: Ausgang, Status" TextParameterRefId="%AID%_P-%TT%%CC%001_R-%TT%%CC%00101" />
-              <ComObjectRef Id="%AID%_O-%TT%%CC%003_R-%TT%%CC%00301" RefId="%AID%_O-%TT%%CC%003" Text="{{0:SA %Z%}}: Invertierter Status" TextParameterRefId="%AID%_P-%TT%%CC%136_R-%TT%%CC%13601" />
+              <ComObjectRef Id="%AID%_O-%TT%%CC%003_R-%TT%%CC%00301" RefId="%AID%_O-%TT%%CC%003" Text="{{0:SA %Z%}}: Invertierter Status" TextParameterRefId="%AID%_P-%TT%%CC%126_R-%TT%%CC%12601" />
               <ComObjectRef Id="%AID%_O-%TT%%CC%003_R-%TT%%CC%00302" RefId="%AID%_O-%TT%%CC%003" Text="{{0:SA Gruppe %Z%}}: Invertierter Status" FunctionText="SA Gruppe %Z%: Ausgang, Status invertiert" TextParameterRefId="%AID%_P-%TT%%CC%001_R-%TT%%CC%00101" />
-              <ComObjectRef Id="%AID%_O-%TT%%CC%004_R-%TT%%CC%00401" RefId="%AID%_O-%TT%%CC%004" Text="{{0:SA %Z%}}: Sperren" TextParameterRefId="%AID%_P-%TT%%CC%136_R-%TT%%CC%13601" />
+              <ComObjectRef Id="%AID%_O-%TT%%CC%004_R-%TT%%CC%00401" RefId="%AID%_O-%TT%%CC%004" Text="{{0:SA %Z%}}: Sperren" TextParameterRefId="%AID%_P-%TT%%CC%126_R-%TT%%CC%12601" />
               <ComObjectRef Id="%AID%_O-%TT%%CC%004_R-%TT%%CC%00402" RefId="%AID%_O-%TT%%CC%004" Text="{{0:SA Gruppe %Z%}}: Sperren" FunctionText="SA Gruppe %Z%: Eingang, Sperre" TextParameterRefId="%AID%_P-%TT%%CC%001_R-%TT%%CC%00101" />
-              <ComObjectRef Id="%AID%_O-%TT%%CC%005_R-%TT%%CC%00501" RefId="%AID%_O-%TT%%CC%005" Text="{{0:SA %Z%}}: Sperren Status" TextParameterRefId="%AID%_P-%TT%%CC%136_R-%TT%%CC%13601" />
+              <ComObjectRef Id="%AID%_O-%TT%%CC%005_R-%TT%%CC%00501" RefId="%AID%_O-%TT%%CC%005" Text="{{0:SA %Z%}}: Sperren Status" TextParameterRefId="%AID%_P-%TT%%CC%126_R-%TT%%CC%12601" />
               <ComObjectRef Id="%AID%_O-%TT%%CC%005_R-%TT%%CC%00502" RefId="%AID%_O-%TT%%CC%005" Text="{{0:SA Gruppe %Z%}}: Sperren Status" FunctionText="SA Gruppe %Z%: Ausgang, Sperre" TextParameterRefId="%AID%_P-%TT%%CC%001_R-%TT%%CC%00101" />
-              <ComObjectRef Id="%AID%_O-%TT%%CC%006_R-%TT%%CC%00601" RefId="%AID%_O-%TT%%CC%006" Text="{{0:SA %Z%}}: Szene" TextParameterRefId="%AID%_P-%TT%%CC%136_R-%TT%%CC%13601" />
+              <ComObjectRef Id="%AID%_O-%TT%%CC%006_R-%TT%%CC%00601" RefId="%AID%_O-%TT%%CC%006" Text="{{0:SA %Z%}}: Szene" TextParameterRefId="%AID%_P-%TT%%CC%126_R-%TT%%CC%12601" />
               <ComObjectRef Id="%AID%_O-%TT%%CC%006_R-%TT%%CC%00602" RefId="%AID%_O-%TT%%CC%006" Text="{{0:SA Gruppe %Z%}}: Szene" FunctionText="SA Gruppe %Z%: Eingang, Szene" TextParameterRefId="%AID%_P-%TT%%CC%001_R-%TT%%CC%00101" />
-              <ComObjectRef Id="%AID%_O-%TT%%CC%010_R-%TT%%CC%01001" RefId="%AID%_O-%TT%%CC%010" Text="{{0:SA %Z%}}: Auf/Ab" TextParameterRefId="%AID%_P-%TT%%CC%136_R-%TT%%CC%13601" />
-              <ComObjectRef Id="%AID%_O-%TT%%CC%011_R-%TT%%CC%01101" RefId="%AID%_O-%TT%%CC%011" Text="{{0:SA %Z%}}: Stopp" TextParameterRefId="%AID%_P-%TT%%CC%136_R-%TT%%CC%13601" />
+              <ComObjectRef Id="%AID%_O-%TT%%CC%010_R-%TT%%CC%01001" RefId="%AID%_O-%TT%%CC%010" Text="{{0:SA %Z%}}: Auf/Ab" TextParameterRefId="%AID%_P-%TT%%CC%126_R-%TT%%CC%12601" />
+              <ComObjectRef Id="%AID%_O-%TT%%CC%011_R-%TT%%CC%01101" RefId="%AID%_O-%TT%%CC%011" Text="{{0:SA %Z%}}: Stopp" TextParameterRefId="%AID%_P-%TT%%CC%126_R-%TT%%CC%12601" />
               <!-- blind: stop or slat step -->
-              <ComObjectRef Id="%AID%_O-%TT%%CC%011_R-%TT%%CC%01102" RefId="%AID%_O-%TT%%CC%011" Text="{{0:SA %Z%}}: Stopp/Lamellenverstellung" FunctionText="SA %Z%: Eingang, Stopp/Schritt" TextParameterRefId="%AID%_P-%TT%%CC%136_R-%TT%%CC%13601" />
+              <ComObjectRef Id="%AID%_O-%TT%%CC%011_R-%TT%%CC%01102" RefId="%AID%_O-%TT%%CC%011" Text="{{0:SA %Z%}}: Stopp/Lamellenverstellung" FunctionText="SA %Z%: Eingang, Stopp/Schritt" TextParameterRefId="%AID%_P-%TT%%CC%126_R-%TT%%CC%12601" />
               <!-- roller shutter with short-time operation ("Kurzzeitbetrieb"): stop or short step -->
-              <ComObjectRef Id="%AID%_O-%TT%%CC%011_R-%TT%%CC%01103" RefId="%AID%_O-%TT%%CC%011" Text="{{0:SA %Z%}}: Stopp/Kurzzeitbetrieb" FunctionText="SA %Z%: Eingang, Stopp/Schritt" TextParameterRefId="%AID%_P-%TT%%CC%136_R-%TT%%CC%13601" />
-              <ComObjectRef Id="%AID%_O-%TT%%CC%021_R-%TT%%CC%02101" RefId="%AID%_O-%TT%%CC%021" Text="{{0:SA %Z%}}: Fahrzeitmessung starten" TextParameterRefId="%AID%_P-%TT%%CC%136_R-%TT%%CC%13601" />
-              <ComObjectRef Id="%AID%_O-%TT%%CC%020_R-%TT%%CC%02001" RefId="%AID%_O-%TT%%CC%020" Text="{{0:SA %Z%}}: Status Richtung" TextParameterRefId="%AID%_P-%TT%%CC%136_R-%TT%%CC%13601" />
-              <ComObjectRef Id="%AID%_O-%TT%%CC%012_R-%TT%%CC%01201" RefId="%AID%_O-%TT%%CC%012" Text="{{0:SA %Z%}}: Position" TextParameterRefId="%AID%_P-%TT%%CC%136_R-%TT%%CC%13601" />
-              <ComObjectRef Id="%AID%_O-%TT%%CC%013_R-%TT%%CC%01301" RefId="%AID%_O-%TT%%CC%013" Text="{{0:SA %Z%}}: Lamellenposition" TextParameterRefId="%AID%_P-%TT%%CC%136_R-%TT%%CC%13601" />
-              <ComObjectRef Id="%AID%_O-%TT%%CC%015_R-%TT%%CC%01501" RefId="%AID%_O-%TT%%CC%015" Text="{{0:SA %Z%}}: Status Lamellenposition" TextParameterRefId="%AID%_P-%TT%%CC%136_R-%TT%%CC%13601" />
-              <ComObjectRef Id="%AID%_O-%TT%%CC%014_R-%TT%%CC%01401" RefId="%AID%_O-%TT%%CC%014" Text="{{0:SA %Z%}}: Status Position" TextParameterRefId="%AID%_P-%TT%%CC%136_R-%TT%%CC%13601" />
-              <ComObjectRef Id="%AID%_O-%TT%%CC%016_R-%TT%%CC%01601" RefId="%AID%_O-%TT%%CC%016" Text="{{0:SA %Z%}}: Status Fahrbewegung" TextParameterRefId="%AID%_P-%TT%%CC%136_R-%TT%%CC%13601" />
-              <ComObjectRef Id="%AID%_O-%TT%%CC%017_R-%TT%%CC%01701" RefId="%AID%_O-%TT%%CC%017" Text="{{0:SA %Z%}}: Status Endlage oben" TextParameterRefId="%AID%_P-%TT%%CC%136_R-%TT%%CC%13601" />
-              <ComObjectRef Id="%AID%_O-%TT%%CC%018_R-%TT%%CC%01801" RefId="%AID%_O-%TT%%CC%018" Text="{{0:SA %Z%}}: Status Endlage unten" TextParameterRefId="%AID%_P-%TT%%CC%136_R-%TT%%CC%13601" />
-              <ComObjectRef Id="%AID%_O-%TT%%CC%019_R-%TT%%CC%01901" RefId="%AID%_O-%TT%%CC%019" Text="{{0:SA %Z%}}: Referenzfahrt" TextParameterRefId="%AID%_P-%TT%%CC%136_R-%TT%%CC%13601" />
+              <ComObjectRef Id="%AID%_O-%TT%%CC%011_R-%TT%%CC%01103" RefId="%AID%_O-%TT%%CC%011" Text="{{0:SA %Z%}}: Stopp/Kurzzeitbetrieb" FunctionText="SA %Z%: Eingang, Stopp/Schritt" TextParameterRefId="%AID%_P-%TT%%CC%126_R-%TT%%CC%12601" />
+              <ComObjectRef Id="%AID%_O-%TT%%CC%021_R-%TT%%CC%02101" RefId="%AID%_O-%TT%%CC%021" Text="{{0:SA %Z%}}: Fahrzeitmessung starten" TextParameterRefId="%AID%_P-%TT%%CC%126_R-%TT%%CC%12601" />
+              <ComObjectRef Id="%AID%_O-%TT%%CC%020_R-%TT%%CC%02001" RefId="%AID%_O-%TT%%CC%020" Text="{{0:SA %Z%}}: Status Richtung" TextParameterRefId="%AID%_P-%TT%%CC%126_R-%TT%%CC%12601" />
+              <ComObjectRef Id="%AID%_O-%TT%%CC%012_R-%TT%%CC%01201" RefId="%AID%_O-%TT%%CC%012" Text="{{0:SA %Z%}}: Position" TextParameterRefId="%AID%_P-%TT%%CC%126_R-%TT%%CC%12601" />
+              <ComObjectRef Id="%AID%_O-%TT%%CC%013_R-%TT%%CC%01301" RefId="%AID%_O-%TT%%CC%013" Text="{{0:SA %Z%}}: Lamellenposition" TextParameterRefId="%AID%_P-%TT%%CC%126_R-%TT%%CC%12601" />
+              <ComObjectRef Id="%AID%_O-%TT%%CC%015_R-%TT%%CC%01501" RefId="%AID%_O-%TT%%CC%015" Text="{{0:SA %Z%}}: Status Lamellenposition" TextParameterRefId="%AID%_P-%TT%%CC%126_R-%TT%%CC%12601" />
+              <ComObjectRef Id="%AID%_O-%TT%%CC%014_R-%TT%%CC%01401" RefId="%AID%_O-%TT%%CC%014" Text="{{0:SA %Z%}}: Status Position" TextParameterRefId="%AID%_P-%TT%%CC%126_R-%TT%%CC%12601" />
+              <ComObjectRef Id="%AID%_O-%TT%%CC%016_R-%TT%%CC%01601" RefId="%AID%_O-%TT%%CC%016" Text="{{0:SA %Z%}}: Status Fahrbewegung" TextParameterRefId="%AID%_P-%TT%%CC%126_R-%TT%%CC%12601" />
+              <ComObjectRef Id="%AID%_O-%TT%%CC%017_R-%TT%%CC%01701" RefId="%AID%_O-%TT%%CC%017" Text="{{0:SA %Z%}}: Status Endlage oben" TextParameterRefId="%AID%_P-%TT%%CC%126_R-%TT%%CC%12601" />
+              <ComObjectRef Id="%AID%_O-%TT%%CC%018_R-%TT%%CC%01801" RefId="%AID%_O-%TT%%CC%018" Text="{{0:SA %Z%}}: Status Endlage unten" TextParameterRefId="%AID%_P-%TT%%CC%126_R-%TT%%CC%12601" />
+              <ComObjectRef Id="%AID%_O-%TT%%CC%019_R-%TT%%CC%01901" RefId="%AID%_O-%TT%%CC%019" Text="{{0:SA %Z%}}: Referenzfahrt" TextParameterRefId="%AID%_P-%TT%%CC%126_R-%TT%%CC%12601" />
             </ComObjectRefs>
             <!-- title of the channel page and name of the channel KOs (SWA_ChannelTitleLR): "Kanal A: <description>", marker while the channel is suspended (like
                  the logic channels), "Kanal A/B" for the owner of a roller shutter / blind with channel B. ShutterMode and
@@ -293,13 +290,13 @@
               <ParameterCalculation Id="%AID%_PC-%TT%%CC%0001" Language="JavaScript" Name="SWA_ChannelTitle%C%" LRTransformationFunc="SWA_ChannelTitleLR" LRTransformationParameters="{&quot;Channel&quot;:%C%}" RLTransformationFunc="BASE_Nop">
                 <LParameters>
                   <ParameterRefRef RefId="%AID%_P-%TT%%CC%001_R-%TT%%CC%00101" AliasName="Name" />
-                  <ParameterRefRef RefId="%AID%_UP-%TT%%CC%132_R-%TT%%CC%13201" AliasName="Suspended" />
-                  <ParameterRefRef RefId="%AID%_P-%TT%%CC%086_R-%TT%%CC%08601" AliasName="ShutterMode" />
-                  <ParameterRefRef RefId="%AID%_UP-%TT%%CC%076_R-%TT%%CC%07601" AliasName="InterlockTarget" />
+                  <ParameterRefRef RefId="%AID%_UP-%TT%%CC%123_R-%TT%%CC%12301" AliasName="Suspended" />
+                  <ParameterRefRef RefId="%AID%_P-%TT%%CC%081_R-%TT%%CC%08101" AliasName="ShutterMode" />
+                  <ParameterRefRef RefId="%AID%_UP-%TT%%CC%074_R-%TT%%CC%07401" AliasName="InterlockTarget" />
                 </LParameters>
                 <RParameters>
-                  <ParameterRefRef RefId="%AID%_P-%TT%%CC%133_R-%TT%%CC%13301" AliasName="Title" />
-                  <ParameterRefRef RefId="%AID%_P-%TT%%CC%136_R-%TT%%CC%13601" AliasName="KoName" />
+                  <ParameterRefRef RefId="%AID%_P-%TT%%CC%124_R-%TT%%CC%12401" AliasName="Title" />
+                  <ParameterRefRef RefId="%AID%_P-%TT%%CC%126_R-%TT%%CC%12601" AliasName="KoName" />
                 </RParameters>
               </ParameterCalculation>
             </ParameterCalculations>
@@ -312,25 +309,25 @@
                    into its LParameters/RParameters, not part of the user interface) -->
               <ParameterBlock Id="%AID%_PB-nnn" Name="RelationCalcL">
                 <ParameterRefRef RefId="%AID%_UP-%TT%%CC%002_R-%TT%%CC%00201" AliasName="Active%C%" />
-                <ParameterRefRef RefId="%AID%_P-%TT%%CC%083_R-%TT%%CC%08301" AliasName="Type%C%" />
-                <ParameterRefRef RefId="%AID%_UP-%TT%%CC%085_R-%TT%%CC%08501" AliasName="Shutter%C%" />
-                <ParameterRefRef RefId="%AID%_UP-%TT%%CC%093_R-%TT%%CC%09301" AliasName="ShutterType%C%" />
-                <ParameterRefRef RefId="%AID%_P-%TT%%CC%135_R-%TT%%CC%13501" AliasName="Channel%C%" />
+                <ParameterRefRef RefId="%AID%_P-%TT%%CC%078_R-%TT%%CC%07801" AliasName="Type%C%" />
+                <ParameterRefRef RefId="%AID%_UP-%TT%%CC%080_R-%TT%%CC%08001" AliasName="Shutter%C%" />
+                <ParameterRefRef RefId="%AID%_UP-%TT%%CC%088_R-%TT%%CC%08801" AliasName="ShutterType%C%" />
+                <ParameterRefRef RefId="%AID%_P-%TT%%CC%125_R-%TT%%CC%12501" AliasName="Channel%C%" />
               </ParameterBlock>
               <!-- parameters of this channel in the validation SWA_checkCoupling (included by SwitchActuatorModule.share.xml) -->
               <ParameterBlock Id="%AID%_PB-nnn" Name="CouplingCheck">
                 <ParameterRefRef RefId="%AID%_UP-%TT%%CC%002_R-%TT%%CC%00201" AliasName="Active%C%" />
-                <ParameterRefRef RefId="%AID%_P-%TT%%CC%083_R-%TT%%CC%08301" AliasName="Type%C%" />
-                <ParameterRefRef RefId="%AID%_P-%TT%%CC%135_R-%TT%%CC%13501" AliasName="Channel%C%" />
+                <ParameterRefRef RefId="%AID%_P-%TT%%CC%078_R-%TT%%CC%07801" AliasName="Type%C%" />
+                <ParameterRefRef RefId="%AID%_P-%TT%%CC%125_R-%TT%%CC%12501" AliasName="Channel%C%" />
               </ParameterBlock>
               <ParameterBlock Id="%AID%_PB-nnn" Name="RelationCalcR">
                 <ParameterRefRef RefId="%AID%_UP-%TT%%CC%072_R-%TT%%CC%07201" AliasName="Target%C%" />
                 <ParameterRefRef RefId="%AID%_P-%TT%%CC%073_R-%TT%%CC%07301" AliasName="Mask%C%" />
-                <ParameterRefRef RefId="%AID%_UP-%TT%%CC%076_R-%TT%%CC%07601" AliasName="InterlockTarget%C%" />
-                <ParameterRefRef RefId="%AID%_P-%TT%%CC%079_R-%TT%%CC%07901" AliasName="InterlockOwner%C%" />
-                <ParameterRefRef RefId="%AID%_P-%TT%%CC%081_R-%TT%%CC%08101" AliasName="State%C%" />
-                <ParameterRefRef RefId="%AID%_P-%TT%%CC%086_R-%TT%%CC%08601" AliasName="ShutterMode%C%" />
-                <ParameterRefRef RefId="%AID%_P-%TT%%CC%084_R-%TT%%CC%08401" AliasName="Info%C%" />
+                <ParameterRefRef RefId="%AID%_UP-%TT%%CC%074_R-%TT%%CC%07401" AliasName="InterlockTarget%C%" />
+                <ParameterRefRef RefId="%AID%_P-%TT%%CC%076_R-%TT%%CC%07601" AliasName="InterlockOwner%C%" />
+                <ParameterRefRef RefId="%AID%_P-%TT%%CC%077_R-%TT%%CC%07701" AliasName="State%C%" />
+                <ParameterRefRef RefId="%AID%_P-%TT%%CC%081_R-%TT%%CC%08101" AliasName="ShutterMode%C%" />
+                <ParameterRefRef RefId="%AID%_P-%TT%%CC%079_R-%TT%%CC%07901" AliasName="Info%C%" />
               </ParameterBlock>
               <!-- KO "Zentralfunktion" on the page "Allgemein" of the module (included there once per channel), as soon as one
                    channel uses it. A hidden channel parameter is not in use for the ETS, so its choose matches no when -->
@@ -358,14 +355,14 @@
                       <ParameterSeparator Id="%AID%_PS-nnn" Cell="1,1" Text="Kanal %Z%" />
                       <ParameterRefRef RefId="%AID%_UP-%TT%%CC%002_R-%TT%%CC%00201" Cell="1,2" HelpContext="%DOC%" />
                       <!-- coupling of the channel, read only, calculated by SWA_Relation -->
-                      <ParameterRefRef RefId="%AID%_P-%TT%%CC%084_R-%TT%%CC%08401" Cell="1,3" HelpContext="SWA-Kanalkopplung-Uebersicht" />
+                      <ParameterRefRef RefId="%AID%_P-%TT%%CC%079_R-%TT%%CC%07901" Cell="1,3" HelpContext="SWA-Kanalkopplung-Uebersicht" />
                       <ParameterRefRef RefId="%AID%_P-%TT%%CC%001_R-%TT%%CC%00101" Cell="1,4" HelpContext="%DOC%" />
                     </ParameterBlock>
                     <!-- Ch%C%SyncTarget lists the followers on the page of the main channel, also needed while this page is hidden -->
                     <ParameterRefRef RefId="%AID%_UP-%TT%%CC%072_R-%TT%%CC%07201" />
                     <!-- Ch%C%ShutterMode hides the channel page of an interlocked channel used for a roller shutter, so it needs an
                          active ParameterRefRef outside that page (Access="None", not displayed) -->
-                    <ParameterRefRef RefId="%AID%_P-%TT%%CC%086_R-%TT%%CC%08601" />
+                    <ParameterRefRef RefId="%AID%_P-%TT%%CC%081_R-%TT%%CC%08101" />
                   </when>
                 </choose>
               </ParameterBlock>
@@ -376,16 +373,16 @@
                  <choose ParamRefId="%AID%_UP-%TT%%CC%002_R-%TT%%CC%00201">
                   <when test="&gt;0">
                   <!-- the interlocked channel of a roller shutter has no page, the owner switches both relays -->
-                  <choose ParamRefId="%AID%_P-%TT%%CC%086_R-%TT%%CC%08601">
+                  <choose ParamRefId="%AID%_P-%TT%%CC%081_R-%TT%%CC%08101">
                   <when test="!=2">
-                  <ParameterBlock Id="%AID%_PB-nnn" Text="{{0:Kanal %Z%: ...}}" TextParameterRefId="%AID%_P-%TT%%CC%133_R-%TT%%CC%13301" Icon="electric-switch" HelpContext="Empty" ShowInComObjectTree="true">
+                  <ParameterBlock Id="%AID%_PB-nnn" Text="{{0:Kanal %Z%: ...}}" TextParameterRefId="%AID%_P-%TT%%CC%124_R-%TT%%CC%12401" Icon="electric-switch" HelpContext="Empty" ShowInComObjectTree="true">
                     <!-- parameters only used in choose and ParameterCalculations need an active ParameterRefRef, otherwise the ETS
                          treats them as not in use and a choose on them matches no when (Ch%C%SyncTarget: empty channel page, value
                          not downloaded; mask/first choice: no sync checkboxes). Access="None", so they are not displayed -->
                     <ParameterRefRef RefId="%AID%_P-%TT%%CC%073_R-%TT%%CC%07301" />  <!-- SyncFollowers (mask) -->
-                    <ParameterRefRef RefId="%AID%_UP-%TT%%CC%076_R-%TT%%CC%07601" /> <!-- InterlockTarget -->
-                    <ParameterRefRef RefId="%AID%_P-%TT%%CC%079_R-%TT%%CC%07901" />  <!-- InterlockOwner -->
-                    <ParameterRefRef RefId="%AID%_P-%TT%%CC%081_R-%TT%%CC%08101" />  <!-- CouplingState -->
+                    <ParameterRefRef RefId="%AID%_UP-%TT%%CC%074_R-%TT%%CC%07401" /> <!-- InterlockTarget -->
+                    <ParameterRefRef RefId="%AID%_P-%TT%%CC%076_R-%TT%%CC%07601" />  <!-- InterlockOwner -->
+                    <ParameterRefRef RefId="%AID%_P-%TT%%CC%077_R-%TT%%CC%07701" />  <!-- CouplingState -->
                     <!-- Kanaldefinition (like the logic channels): description, coupling and "Suspendiert", ends with a horizontal ruler (not
                          for a valid follower, it has no further sections) -->
                     <ParameterSeparator Id="%AID%_PS-nnn" Text="Kanaldefinition" UIHint="Headline" />
@@ -398,25 +395,25 @@
                              Only for more than one visible channel -->
                         <choose ParamRefId="%AID%_UP-%TT%00001_R-%TT%0000101">
                           <when test="&gt;1">
-                            <choose ParamRefId="%AID%_P-%TT%%CC%081_R-%TT%%CC%08101">
+                            <choose ParamRefId="%AID%_P-%TT%%CC%077_R-%TT%%CC%07701">
                               <when test="1">
-                                <ParameterRefRef RefId="%AID%_P-%TT%%CC%084_R-%TT%%CC%08401" IndentLevel="1" HelpContext="SWA-Kanalkopplung" />
+                                <ParameterRefRef RefId="%AID%_P-%TT%%CC%079_R-%TT%%CC%07901" IndentLevel="1" HelpContext="SWA-Kanalkopplung" />
                                 <op:usePart name="SYNC" xpath="//Dynamic/ChannelIndependentBlock/ParameterBlock[@Name='FollowerInfoPart']/*" />
                               </when>
                               <when test="4">
-                                <ParameterRefRef RefId="%AID%_P-%TT%%CC%084_R-%TT%%CC%08401" IndentLevel="1" HelpContext="SWA-Kanalkopplung" />
+                                <ParameterRefRef RefId="%AID%_P-%TT%%CC%079_R-%TT%%CC%07901" IndentLevel="1" HelpContext="SWA-Kanalkopplung" />
                                 <op:usePart name="SYNC" xpath="//Dynamic/ChannelIndependentBlock/ParameterBlock[@Name='InterlockPausePart']/*" />
                               </when>
                               <when default="true">
-                                <ParameterRefRef RefId="%AID%_P-%TT%%CC%083_R-%TT%%CC%08301" IndentLevel="1" HelpContext="SWA-Kanalkopplung" />
-                                <choose ParamRefId="%AID%_P-%TT%%CC%083_R-%TT%%CC%08301">
+                                <ParameterRefRef RefId="%AID%_P-%TT%%CC%078_R-%TT%%CC%07801" IndentLevel="1" HelpContext="SWA-Kanalkopplung" />
+                                <choose ParamRefId="%AID%_P-%TT%%CC%078_R-%TT%%CC%07801">
                                   <when test="!=0">
-                                    <ParameterRefRef RefId="%AID%_P-%TT%%CC%135_R-%TT%%CC%13501" IndentLevel="2" HelpContext="SWA-Kanalkopplung" />
+                                    <ParameterRefRef RefId="%AID%_P-%TT%%CC%125_R-%TT%%CC%12501" IndentLevel="2" HelpContext="SWA-Kanalkopplung" />
                                   </when>
                                 </choose>
-                                <choose ParamRefId="%AID%_P-%TT%%CC%083_R-%TT%%CC%08301">
+                                <choose ParamRefId="%AID%_P-%TT%%CC%078_R-%TT%%CC%07801">
                                   <when test="2">
-                                    <ParameterRefRef RefId="%AID%_UP-%TT%%CC%077_R-%TT%%CC%07701" IndentLevel="2" HelpContext="SWA-Umschaltpause" />
+                                    <ParameterRefRef RefId="%AID%_UP-%TT%%CC%075_R-%TT%%CC%07501" IndentLevel="2" HelpContext="SWA-Umschaltpause" />
                                   </when>
                                 </choose>
                               </when>
@@ -425,7 +422,7 @@
                         </choose>
                       </when>
                     </choose>
-                    <ParameterRefRef RefId="%AID%_UP-%TT%%CC%132_R-%TT%%CC%13201" IndentLevel="1" HelpContext="BASE-ChannelSuspended" />
+                    <ParameterRefRef RefId="%AID%_UP-%TT%%CC%123_R-%TT%%CC%12301" IndentLevel="1" HelpContext="BASE-ChannelSuspended" />
                     <choose ParamRefId="%AID%_UP-%TT%%CC%072_R-%TT%%CC%07201">
                       <when test="0">
                         <ParameterSeparator Id="%AID%_PS-nnn" Text="" UIHint="HorizontalRuler" />
@@ -437,7 +434,7 @@
                         <choose ParamRefId="%AID%_UP-%TT%%CC%072_R-%TT%%CC%07201">
                           <when test="0">
                             <!-- roller shutter: no switching functions, the settings are on the page "Rollladen" -->
-                            <choose ParamRefId="%AID%_P-%TT%%CC%086_R-%TT%%CC%08601">
+                            <choose ParamRefId="%AID%_P-%TT%%CC%081_R-%TT%%CC%08101">
                               <when test="0">
                                 <ParameterSeparator Id="%AID%_PS-nnn" Text="Schaltfunktionen" UIHint="Headline" />
                                 <ParameterRefRef RefId="%AID%_UP-%TT%%CC%003_R-%TT%%CC%00301" IndentLevel="1" HelpContext="%DOC%" />
@@ -480,7 +477,7 @@
                                     <!-- the KO "Zentralfunktion" is on the page "Allgemein" of the module (block CentralKo).
                                          Not for interlocked channels (CouplingState 3 or 4): the parameter is not in use then,
                                          so the block CentralKo does not count this channel either -->
-                                    <choose ParamRefId="%AID%_P-%TT%%CC%081_R-%TT%%CC%08101">
+                                    <choose ParamRefId="%AID%_P-%TT%%CC%077_R-%TT%%CC%07701">
                                       <when test="&lt;3">
                                         <ParameterRefRef RefId="%AID%_UP-%TT%%CC%008_R-%TT%%CC%00801" IndentLevel="1" HelpContext="%DOC%" />
                                       </when>
@@ -539,7 +536,7 @@
                                 <ParameterRefRef RefId="%AID%_UP-%TT%%CC%013_R-%TT%%CC%01301" IndentLevel="1" HelpContext="%DOC%" />
                                 <ParameterRefRef RefId="%AID%_UP-%TT%%CC%014_R-%TT%%CC%01401" IndentLevel="1" HelpContext="%DOC%" />
                                 <!-- only with a detection of the (bus) voltage loss (not on KNX IP devices without it) -->
-                                <choose ParamRefId="%AID%_P-%TT%00037_R-%TT%0003701">
+                                <choose ParamRefId="%AID%_P-%TT%00036_R-%TT%0003601">
                                   <when test="1">
                                     <ParameterRefRef RefId="%AID%_UP-%TT%%CC%015_R-%TT%%CC%01501" IndentLevel="1" HelpContext="%DOC%" />
                                     <ParameterRefRef RefId="%AID%_UP-%TT%%CC%016_R-%TT%%CC%01601" IndentLevel="1" HelpContext="%DOC%" />
@@ -551,18 +548,18 @@
 
                             <ParameterSeparator Id="%AID%_PS-nnn" Text="Zusatzfunktionen" UIHint="Headline" />
                             <!-- roller shutter: only on the owner of a valid interlocked pair -->
-                            <choose ParamRefId="%AID%_UP-%TT%%CC%076_R-%TT%%CC%07601">
+                            <choose ParamRefId="%AID%_UP-%TT%%CC%074_R-%TT%%CC%07401">
                               <when test="!=0">
-                                <ParameterRefRef RefId="%AID%_UP-%TT%%CC%085_R-%TT%%CC%08501" IndentLevel="1" HelpContext="SWA-Rollladen" />
+                                <ParameterRefRef RefId="%AID%_UP-%TT%%CC%080_R-%TT%%CC%08001" IndentLevel="1" HelpContext="SWA-Rollladen" />
                               </when>
                             </choose>
                             <!-- roller shutter: no stair light; without an active ParameterRefRef its page is hidden, too -->
-                            <choose ParamRefId="%AID%_P-%TT%%CC%086_R-%TT%%CC%08601">
+                            <choose ParamRefId="%AID%_P-%TT%%CC%081_R-%TT%%CC%08101">
                               <when test="0">
                                 <ParameterRefRef RefId="%AID%_UP-%TT%%CC%017_R-%TT%%CC%01701" IndentLevel="1" />
                               </when>
                             </choose>
-                            <choose ParamRefId="%AID%_P-%TT%%CC%086_R-%TT%%CC%08601">
+                            <choose ParamRefId="%AID%_P-%TT%%CC%081_R-%TT%%CC%08101">
                               <when test="0">
                                 <ParameterRefRef RefId="%AID%_UP-%TT%%CC%018_R-%TT%%CC%01801" IndentLevel="1" HelpContext="%DOC%" />
 
@@ -590,11 +587,11 @@
                             </choose>
 
                             <!-- Roller shutter -->
-                            <choose ParamRefId="%AID%_P-%TT%%CC%086_R-%TT%%CC%08601">
+                            <choose ParamRefId="%AID%_P-%TT%%CC%081_R-%TT%%CC%08101">
                               <when test="1">
                                 <ParameterBlock Id="%AID%_PB-nnn" Text="Rollladen/Jalousie" Icon="window-shutter" HelpContext="SWA-Rollladen">
                                   <ParameterSeparator Id="%AID%_PS-nnn" Text="Rollladen/Jalousie" UIHint="Headline" />
-                                  <ParameterRefRef RefId="%AID%_UP-%TT%%CC%093_R-%TT%%CC%09301" IndentLevel="1" HelpContext="SWA-Rollladen-Art" />
+                                  <ParameterRefRef RefId="%AID%_UP-%TT%%CC%088_R-%TT%%CC%08801" IndentLevel="1" HelpContext="SWA-Rollladen-Art" />
 
                                   <ParameterSeparator Id="%AID%_PS-nnn" Text="" UIHint="HorizontalRuler" />
                                   <ParameterSeparator Id="%AID%_PS-nnn" Text="Antrieb" UIHint="Headline" />
@@ -602,12 +599,12 @@
                                        "Fahrzeitverlängerung" is not used if the relays are switched off by the motor current -->
                                   <choose ParamRefId="%AID%_P-%TT%00004_R-%TT%0000401"> <!-- HardwareVariantCanMeasure -->
                                     <when test="1">
-                                  <ParameterRefRef RefId="%AID%_UP-%TT%%CC%109_R-%TT%%CC%10901" IndentLevel="1" HelpContext="SWA-Rollladen-Fahrzeitmessung" />
-                                      <choose ParamRefId="%AID%_UP-%TT%%CC%109_R-%TT%%CC%10901">
+                                  <ParameterRefRef RefId="%AID%_UP-%TT%%CC%104_R-%TT%%CC%10401" IndentLevel="1" HelpContext="SWA-Rollladen-Fahrzeitmessung" />
+                                      <choose ParamRefId="%AID%_UP-%TT%%CC%104_R-%TT%%CC%10401">
                                         <when test="0">
                                   <!-- manual travel times -->
-                                  <ParameterRefRef RefId="%AID%_UP-%TT%%CC%098_R-%TT%%CC%09801" IndentLevel="1" HelpContext="SWA-Rollladen-Fahrzeitmodus" />
-                                  <choose ParamRefId="%AID%_UP-%TT%%CC%098_R-%TT%%CC%09801">
+                                  <ParameterRefRef RefId="%AID%_UP-%TT%%CC%093_R-%TT%%CC%09301" IndentLevel="1" HelpContext="SWA-Rollladen-Fahrzeitmodus" />
+                                  <choose ParamRefId="%AID%_UP-%TT%%CC%093_R-%TT%%CC%09301">
                                     <when test="0">
                                       <ParameterBlock Id="%AID%_PB-nnn" Name="ShutterTime" Inline="true" Layout="Grid" HelpContext="SWA-Rollladen-Fahrzeit">
                                         <Rows>
@@ -619,7 +616,7 @@
                                           <Column Id="%AID%_PB-nnn_C-3" Name="Col3" Width="55%" />
                                         </Columns>
                                         <ParameterSeparator Id="%AID%_PS-nnn" Text=" Fahrzeit" Cell="1,2" />
-                                        <ParameterRefRef RefId="%AID%_UP-%TT%%CC%088_R-%TT%%CC%08801" Cell="1,3" />
+                                        <ParameterRefRef RefId="%AID%_UP-%TT%%CC%083_R-%TT%%CC%08301" Cell="1,3" />
                                       </ParameterBlock>
                                     </when>
                                     <when test="1">
@@ -633,7 +630,7 @@
                                           <Column Id="%AID%_PB-nnn_C-3" Name="Col3" Width="55%" />
                                         </Columns>
                                         <ParameterSeparator Id="%AID%_PS-nnn" Text=" Fahrzeit Auf" Cell="1,2" />
-                                        <ParameterRefRef RefId="%AID%_UP-%TT%%CC%088_R-%TT%%CC%08801" Cell="1,3" />
+                                        <ParameterRefRef RefId="%AID%_UP-%TT%%CC%083_R-%TT%%CC%08301" Cell="1,3" />
                                       </ParameterBlock>
                                       <ParameterBlock Id="%AID%_PB-nnn" Name="ShutterDown" Inline="true" Layout="Grid" HelpContext="SWA-Rollladen-Fahrzeit">
                                         <Rows>
@@ -645,26 +642,26 @@
                                           <Column Id="%AID%_PB-nnn_C-3" Name="Col3" Width="55%" />
                                         </Columns>
                                         <ParameterSeparator Id="%AID%_PS-nnn" Text=" Fahrzeit Ab" Cell="1,2" />
-                                        <ParameterRefRef RefId="%AID%_UP-%TT%%CC%089_R-%TT%%CC%08901" Cell="1,3" />
+                                        <ParameterRefRef RefId="%AID%_UP-%TT%%CC%084_R-%TT%%CC%08401" Cell="1,3" />
                                       </ParameterBlock>
                                     </when>
                                   </choose>
-                                  <ParameterRefRef RefId="%AID%_UP-%TT%%CC%090_R-%TT%%CC%09001" IndentLevel="1" HelpContext="SWA-Rollladen-Fahrzeitverlaengerung" />
+                                  <ParameterRefRef RefId="%AID%_UP-%TT%%CC%085_R-%TT%%CC%08501" IndentLevel="1" HelpContext="SWA-Rollladen-Fahrzeitverlaengerung" />
                                         </when>
                                         <when test="1">
-                                          <ParameterRefRef RefId="%AID%_UP-%TT%%CC%110_R-%TT%%CC%11001" IndentLevel="1" HelpContext="SWA-Rollladen-Fahrzeitkorrektur" />
-                                          <ParameterRefRef RefId="%AID%_UP-%TT%%CC%111_R-%TT%%CC%11101" IndentLevel="1" HelpContext="SWA-Rollladen-Relais-ausschalten" />
-                                          <ParameterRefRef RefId="%AID%_UP-%TT%%CC%097_R-%TT%%CC%09701" IndentLevel="1" HelpContext="SWA-Rollladen-Stromschwelle" />
-                                          <choose ParamRefId="%AID%_UP-%TT%%CC%111_R-%TT%%CC%11101">
+                                          <ParameterRefRef RefId="%AID%_UP-%TT%%CC%105_R-%TT%%CC%10501" IndentLevel="1" HelpContext="SWA-Rollladen-Fahrzeitkorrektur" />
+                                          <ParameterRefRef RefId="%AID%_UP-%TT%%CC%106_R-%TT%%CC%10601" IndentLevel="1" HelpContext="SWA-Rollladen-Relais-ausschalten" />
+                                          <ParameterRefRef RefId="%AID%_UP-%TT%%CC%092_R-%TT%%CC%09201" IndentLevel="1" HelpContext="SWA-Rollladen-Stromschwelle" />
+                                          <choose ParamRefId="%AID%_UP-%TT%%CC%106_R-%TT%%CC%10601">
                                             <when test="0">
-                                  <ParameterRefRef RefId="%AID%_UP-%TT%%CC%090_R-%TT%%CC%09001" IndentLevel="1" HelpContext="SWA-Rollladen-Fahrzeitverlaengerung" />
+                                  <ParameterRefRef RefId="%AID%_UP-%TT%%CC%085_R-%TT%%CC%08501" IndentLevel="1" HelpContext="SWA-Rollladen-Fahrzeitverlaengerung" />
                                             </when>
                                           </choose>
                                     </when>
                                     <when test="0">
                                   <!-- manual travel times -->
-                                  <ParameterRefRef RefId="%AID%_UP-%TT%%CC%098_R-%TT%%CC%09801" IndentLevel="1" HelpContext="SWA-Rollladen-Fahrzeitmodus" />
-                                  <choose ParamRefId="%AID%_UP-%TT%%CC%098_R-%TT%%CC%09801">
+                                  <ParameterRefRef RefId="%AID%_UP-%TT%%CC%093_R-%TT%%CC%09301" IndentLevel="1" HelpContext="SWA-Rollladen-Fahrzeitmodus" />
+                                  <choose ParamRefId="%AID%_UP-%TT%%CC%093_R-%TT%%CC%09301">
                                     <when test="0">
                                       <ParameterBlock Id="%AID%_PB-nnn" Name="ShutterTime" Inline="true" Layout="Grid" HelpContext="SWA-Rollladen-Fahrzeit">
                                         <Rows>
@@ -676,7 +673,7 @@
                                           <Column Id="%AID%_PB-nnn_C-3" Name="Col3" Width="55%" />
                                         </Columns>
                                         <ParameterSeparator Id="%AID%_PS-nnn" Text=" Fahrzeit" Cell="1,2" />
-                                        <ParameterRefRef RefId="%AID%_UP-%TT%%CC%088_R-%TT%%CC%08801" Cell="1,3" />
+                                        <ParameterRefRef RefId="%AID%_UP-%TT%%CC%083_R-%TT%%CC%08301" Cell="1,3" />
                                       </ParameterBlock>
                                     </when>
                                     <when test="1">
@@ -690,7 +687,7 @@
                                           <Column Id="%AID%_PB-nnn_C-3" Name="Col3" Width="55%" />
                                         </Columns>
                                         <ParameterSeparator Id="%AID%_PS-nnn" Text=" Fahrzeit Auf" Cell="1,2" />
-                                        <ParameterRefRef RefId="%AID%_UP-%TT%%CC%088_R-%TT%%CC%08801" Cell="1,3" />
+                                        <ParameterRefRef RefId="%AID%_UP-%TT%%CC%083_R-%TT%%CC%08301" Cell="1,3" />
                                       </ParameterBlock>
                                       <ParameterBlock Id="%AID%_PB-nnn" Name="ShutterDown" Inline="true" Layout="Grid" HelpContext="SWA-Rollladen-Fahrzeit">
                                         <Rows>
@@ -702,61 +699,61 @@
                                           <Column Id="%AID%_PB-nnn_C-3" Name="Col3" Width="55%" />
                                         </Columns>
                                         <ParameterSeparator Id="%AID%_PS-nnn" Text=" Fahrzeit Ab" Cell="1,2" />
-                                        <ParameterRefRef RefId="%AID%_UP-%TT%%CC%089_R-%TT%%CC%08901" Cell="1,3" />
+                                        <ParameterRefRef RefId="%AID%_UP-%TT%%CC%084_R-%TT%%CC%08401" Cell="1,3" />
                                       </ParameterBlock>
                                     </when>
                                   </choose>
-                                  <ParameterRefRef RefId="%AID%_UP-%TT%%CC%090_R-%TT%%CC%09001" IndentLevel="1" HelpContext="SWA-Rollladen-Fahrzeitverlaengerung" />
+                                  <ParameterRefRef RefId="%AID%_UP-%TT%%CC%085_R-%TT%%CC%08501" IndentLevel="1" HelpContext="SWA-Rollladen-Fahrzeitverlaengerung" />
                                     </when>
                                   </choose>
                                         </when>
                                       </choose>
                                   <!-- short-time operation only for a roller shutter, a blind turns the slats with "Stopp/Lamellenverstellung" -->
-                                  <choose ParamRefId="%AID%_UP-%TT%%CC%093_R-%TT%%CC%09301">
+                                  <choose ParamRefId="%AID%_UP-%TT%%CC%088_R-%TT%%CC%08801">
                                     <when test="0">
-                                      <ParameterRefRef RefId="%AID%_UP-%TT%%CC%099_R-%TT%%CC%09901" IndentLevel="1" HelpContext="SWA-Rollladen-Kurzzeitbetrieb" />
-                                      <choose ParamRefId="%AID%_UP-%TT%%CC%099_R-%TT%%CC%09901">
+                                      <ParameterRefRef RefId="%AID%_UP-%TT%%CC%094_R-%TT%%CC%09401" IndentLevel="1" HelpContext="SWA-Rollladen-Kurzzeitbetrieb" />
+                                      <choose ParamRefId="%AID%_UP-%TT%%CC%094_R-%TT%%CC%09401">
                                         <when test="1">
-                                          <ParameterRefRef RefId="%AID%_UP-%TT%%CC%100_R-%TT%%CC%10001" IndentLevel="1" HelpContext="SWA-Rollladen-Kurzzeitbetrieb-Dauer" />
+                                          <ParameterRefRef RefId="%AID%_UP-%TT%%CC%095_R-%TT%%CC%09501" IndentLevel="1" HelpContext="SWA-Rollladen-Kurzzeitbetrieb-Dauer" />
                                         </when>
                                       </choose>
                                     </when>
                                   </choose>
-                                  <ParameterRefRef RefId="%AID%_UP-%TT%%CC%101_R-%TT%%CC%10101" IndentLevel="1" HelpContext="SWA-Rollladen-AufAb-stoppt" />
+                                  <ParameterRefRef RefId="%AID%_UP-%TT%%CC%096_R-%TT%%CC%09601" IndentLevel="1" HelpContext="SWA-Rollladen-AufAb-stoppt" />
                                   <!-- pause of the interlock (same ParameterRef as in the section "Verriegelung") -->
-                                  <ParameterRefRef RefId="%AID%_UP-%TT%%CC%077_R-%TT%%CC%07701" IndentLevel="1" HelpContext="SWA-Umschaltpause" />
-                                  <ParameterRefRef RefId="%AID%_UP-%TT%%CC%102_R-%TT%%CC%10201" IndentLevel="1" HelpContext="SWA-Rollladen-Einschaltverzoegerung" />
-                                  <ParameterRefRef RefId="%AID%_UP-%TT%%CC%103_R-%TT%%CC%10301" IndentLevel="1" HelpContext="SWA-Rollladen-Ausschaltverzoegerung" />
-                                  <ParameterRefRef RefId="%AID%_UP-%TT%%CC%087_R-%TT%%CC%08701" IndentLevel="1" HelpContext="SWA-Rollladen-Fahrtrichtung" />
+                                  <ParameterRefRef RefId="%AID%_UP-%TT%%CC%075_R-%TT%%CC%07501" IndentLevel="1" HelpContext="SWA-Umschaltpause" />
+                                  <ParameterRefRef RefId="%AID%_UP-%TT%%CC%097_R-%TT%%CC%09701" IndentLevel="1" HelpContext="SWA-Rollladen-Einschaltverzoegerung" />
+                                  <ParameterRefRef RefId="%AID%_UP-%TT%%CC%098_R-%TT%%CC%09801" IndentLevel="1" HelpContext="SWA-Rollladen-Ausschaltverzoegerung" />
+                                  <ParameterRefRef RefId="%AID%_UP-%TT%%CC%082_R-%TT%%CC%08201" IndentLevel="1" HelpContext="SWA-Rollladen-Fahrtrichtung" />
 
-                                  <choose ParamRefId="%AID%_UP-%TT%%CC%093_R-%TT%%CC%09301">
+                                  <choose ParamRefId="%AID%_UP-%TT%%CC%088_R-%TT%%CC%08801">
                                     <when test="1">
                                       <ParameterSeparator Id="%AID%_PS-nnn" Text="" UIHint="HorizontalRuler" />
                                       <ParameterSeparator Id="%AID%_PS-nnn" Text="Lamellen" UIHint="Headline" />
-                                      <ParameterRefRef RefId="%AID%_UP-%TT%%CC%094_R-%TT%%CC%09401" IndentLevel="1" HelpContext="SWA-Jalousie-Wendezeit" />
-                                      <ParameterRefRef RefId="%AID%_UP-%TT%%CC%095_R-%TT%%CC%09501" IndentLevel="1" HelpContext="SWA-Jalousie-Schritte" />
-                                      <ParameterRefRef RefId="%AID%_UP-%TT%%CC%096_R-%TT%%CC%09601" IndentLevel="1" HelpContext="SWA-Jalousie-Lamellen-nach-Positionsfahrt" />
+                                      <ParameterRefRef RefId="%AID%_UP-%TT%%CC%089_R-%TT%%CC%08901" IndentLevel="1" HelpContext="SWA-Jalousie-Wendezeit" />
+                                      <ParameterRefRef RefId="%AID%_UP-%TT%%CC%090_R-%TT%%CC%09001" IndentLevel="1" HelpContext="SWA-Jalousie-Schritte" />
+                                      <ParameterRefRef RefId="%AID%_UP-%TT%%CC%091_R-%TT%%CC%09101" IndentLevel="1" HelpContext="SWA-Jalousie-Lamellen-nach-Positionsfahrt" />
                                     </when>
                                   </choose>
 
                                   <ParameterSeparator Id="%AID%_PS-nnn" Text="" UIHint="HorizontalRuler" />
                                   <ParameterSeparator Id="%AID%_PS-nnn" Text="Verhalten" UIHint="Headline" />
-                                  <ParameterRefRef RefId="%AID%_UP-%TT%%CC%091_R-%TT%%CC%09101" IndentLevel="1" HelpContext="SWA-Rollladen-Sperren" />
-                                  <ParameterRefRef RefId="%AID%_UP-%TT%%CC%092_R-%TT%%CC%09201" IndentLevel="1" HelpContext="SWA-Rollladen-Entsperren" />
+                                  <ParameterRefRef RefId="%AID%_UP-%TT%%CC%086_R-%TT%%CC%08601" IndentLevel="1" HelpContext="SWA-Rollladen-Sperren" />
+                                  <ParameterRefRef RefId="%AID%_UP-%TT%%CC%087_R-%TT%%CC%08701" IndentLevel="1" HelpContext="SWA-Rollladen-Entsperren" />
 
                                   <ParameterSeparator Id="%AID%_PS-nnn" Text="" UIHint="HorizontalRuler" />
                                   <ParameterSeparator Id="%AID%_PS-nnn" Text="Kommunikationsobjekte" UIHint="Headline" />
-                                  <ParameterRefRef RefId="%AID%_P-%TT%%CC%104_R-%TT%%CC%10401" IndentLevel="1" HelpContext="SWA-Rollladen-KO-Referenzfahrt" />
-                                  <ParameterRefRef RefId="%AID%_P-%TT%%CC%105_R-%TT%%CC%10501" IndentLevel="1" HelpContext="SWA-Rollladen-KO-Position" />
-                                  <ParameterRefRef RefId="%AID%_P-%TT%%CC%106_R-%TT%%CC%10601" IndentLevel="1" HelpContext="SWA-Rollladen-KO-Status-Position" />
-                                  <ParameterRefRef RefId="%AID%_P-%TT%%CC%107_R-%TT%%CC%10701" IndentLevel="1" HelpContext="SWA-Rollladen-KO-Fahrbewegung" />
-                                  <ParameterRefRef RefId="%AID%_P-%TT%%CC%108_R-%TT%%CC%10801" IndentLevel="1" HelpContext="SWA-Rollladen-KO-Richtung" />
+                                  <ParameterRefRef RefId="%AID%_P-%TT%%CC%099_R-%TT%%CC%09901" IndentLevel="1" HelpContext="SWA-Rollladen-KO-Referenzfahrt" />
+                                  <ParameterRefRef RefId="%AID%_P-%TT%%CC%100_R-%TT%%CC%10001" IndentLevel="1" HelpContext="SWA-Rollladen-KO-Position" />
+                                  <ParameterRefRef RefId="%AID%_P-%TT%%CC%101_R-%TT%%CC%10101" IndentLevel="1" HelpContext="SWA-Rollladen-KO-Status-Position" />
+                                  <ParameterRefRef RefId="%AID%_P-%TT%%CC%102_R-%TT%%CC%10201" IndentLevel="1" HelpContext="SWA-Rollladen-KO-Fahrbewegung" />
+                                  <ParameterRefRef RefId="%AID%_P-%TT%%CC%103_R-%TT%%CC%10301" IndentLevel="1" HelpContext="SWA-Rollladen-KO-Richtung" />
 
                                   <!-- always: up/down and stop (text depending on the type and the short-time operation) -->
                                   <ComObjectRefRef RefId="%AID%_O-%TT%%CC%010_R-%TT%%CC%01001" />
-                                  <choose ParamRefId="%AID%_UP-%TT%%CC%093_R-%TT%%CC%09301">
+                                  <choose ParamRefId="%AID%_UP-%TT%%CC%088_R-%TT%%CC%08801">
                                     <when test="0">
-                                      <choose ParamRefId="%AID%_UP-%TT%%CC%099_R-%TT%%CC%09901">
+                                      <choose ParamRefId="%AID%_UP-%TT%%CC%094_R-%TT%%CC%09401">
                                         <when test="0">
                                           <ComObjectRefRef RefId="%AID%_O-%TT%%CC%011_R-%TT%%CC%01101" />
                                         </when>
@@ -772,45 +769,45 @@
                                   <!-- travel time measurement: started by KO -->
                                   <choose ParamRefId="%AID%_P-%TT%00004_R-%TT%0000401">
                                     <when test="1">
-                                      <choose ParamRefId="%AID%_UP-%TT%%CC%109_R-%TT%%CC%10901">
+                                      <choose ParamRefId="%AID%_UP-%TT%%CC%104_R-%TT%%CC%10401">
                                         <when test="1">
                                           <ComObjectRefRef RefId="%AID%_O-%TT%%CC%021_R-%TT%%CC%02101" />
                                         </when>
                                       </choose>
                                     </when>
                                   </choose>
-                                  <choose ParamRefId="%AID%_P-%TT%%CC%104_R-%TT%%CC%10401">
+                                  <choose ParamRefId="%AID%_P-%TT%%CC%099_R-%TT%%CC%09901">
                                     <when test="1">
                                       <ComObjectRefRef RefId="%AID%_O-%TT%%CC%019_R-%TT%%CC%01901" />
                                     </when>
                                   </choose>
                                   <!-- absolute position (and slat position of a blind) -->
-                                  <choose ParamRefId="%AID%_P-%TT%%CC%105_R-%TT%%CC%10501">
+                                  <choose ParamRefId="%AID%_P-%TT%%CC%100_R-%TT%%CC%10001">
                                     <when test="1">
                                       <ComObjectRefRef RefId="%AID%_O-%TT%%CC%012_R-%TT%%CC%01201" />
-                                      <choose ParamRefId="%AID%_UP-%TT%%CC%093_R-%TT%%CC%09301">
+                                      <choose ParamRefId="%AID%_UP-%TT%%CC%088_R-%TT%%CC%08801">
                                         <when test="1">
                                           <ComObjectRefRef RefId="%AID%_O-%TT%%CC%013_R-%TT%%CC%01301" />
                                         </when>
                                       </choose>
                                     </when>
                                   </choose>
-                                  <choose ParamRefId="%AID%_P-%TT%%CC%106_R-%TT%%CC%10601">
+                                  <choose ParamRefId="%AID%_P-%TT%%CC%101_R-%TT%%CC%10101">
                                     <when test="1">
                                       <ComObjectRefRef RefId="%AID%_O-%TT%%CC%014_R-%TT%%CC%01401" />
-                                      <choose ParamRefId="%AID%_UP-%TT%%CC%093_R-%TT%%CC%09301">
+                                      <choose ParamRefId="%AID%_UP-%TT%%CC%088_R-%TT%%CC%08801">
                                         <when test="1">
                                           <ComObjectRefRef RefId="%AID%_O-%TT%%CC%015_R-%TT%%CC%01501" />
                                         </when>
                                       </choose>
                                     </when>
                                   </choose>
-                                  <choose ParamRefId="%AID%_P-%TT%%CC%107_R-%TT%%CC%10701">
+                                  <choose ParamRefId="%AID%_P-%TT%%CC%102_R-%TT%%CC%10201">
                                     <when test="1">
                                       <ComObjectRefRef RefId="%AID%_O-%TT%%CC%016_R-%TT%%CC%01601" />
                                     </when>
                                   </choose>
-                                  <choose ParamRefId="%AID%_P-%TT%%CC%108_R-%TT%%CC%10801">
+                                  <choose ParamRefId="%AID%_P-%TT%%CC%103_R-%TT%%CC%10301">
                                     <when test="1">
                                       <ComObjectRefRef RefId="%AID%_O-%TT%%CC%020_R-%TT%%CC%02001" />
                                       <ComObjectRefRef RefId="%AID%_O-%TT%%CC%017_R-%TT%%CC%01701" />
@@ -889,7 +886,7 @@
                                 <ParameterBlock Id="%AID%_PB-nnn" Text="Szenen" Icon="movie-open-outline">
                                   <ParameterSeparator Id="%AID%_PS-nnn" Text="Allgemein" UIHint="Headline" Access="None" />
                                   <!-- roller shutter: no scene learning -->
-                                  <choose ParamRefId="%AID%_P-%TT%%CC%086_R-%TT%%CC%08601">
+                                  <choose ParamRefId="%AID%_P-%TT%%CC%081_R-%TT%%CC%08101">
                                     <when test="0">
                                       <ParameterRefRef RefId="%AID%_UP-%TT%%CC%025_R-%TT%%CC%02501" IndentLevel="1" />
                                       <choose ParamRefId="%AID%_UP-%TT%%CC%025_R-%TT%%CC%02501">

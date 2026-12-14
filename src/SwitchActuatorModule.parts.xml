@@ -10,8 +10,8 @@
             <op:param name="%ParamOffset%" value="21" />
             <op:param name="%Sl%" value="A" /> <!-- Scene letter -->
             <op:param name="%PPP%" value="26" />
-            <op:param name="%ShOffset%" value="60" /> <!-- roller shutter: position and slat position -->
-            <op:param name="%SPP%" value="116" />
+            <op:param name="%ShOffset%" value="53" /> <!-- roller shutter: position and slat position -->
+            <op:param name="%SPP%" value="107" />
           </op:partParams>
           <Static>
             <Parameters>
@@ -48,13 +48,13 @@
                   <when test="1">
                     <ParameterRefRef RefId="%AID%_UP-%TT%%CC%%PPP+1%_R-%TT%%CC%%PPP+1%01" IndentLevel="1" HelpContext="%DOC%" />
                     <!-- Ch%C%ShutterMode: 0 switching channel, 1 roller shutter / blind -->
-                    <choose ParamRefId="%AID%_P-%TT%%CC%086_R-%TT%%CC%08601">
+                    <choose ParamRefId="%AID%_P-%TT%%CC%081_R-%TT%%CC%08101">
                       <when test="0">
                         <ParameterRefRef RefId="%AID%_UP-%TT%%CC%%PPP+2%_R-%TT%%CC%%PPP+2%01" IndentLevel="1" HelpContext="%DOC%" />
                       </when>
                       <when test="1">
                         <ParameterRefRef RefId="%AID%_UP-%TT%%CC%%SPP+0%_R-%TT%%CC%%SPP+0%01" IndentLevel="1" HelpContext="SWA-Szene-Position" />
-                        <choose ParamRefId="%AID%_UP-%TT%%CC%093_R-%TT%%CC%09301"> <!-- ShutterType: blind -->
+                        <choose ParamRefId="%AID%_UP-%TT%%CC%088_R-%TT%%CC%08801"> <!-- ShutterType: blind -->
                           <when test="1">
                             <ParameterRefRef RefId="%AID%_UP-%TT%%CC%%SPP+1%_R-%TT%%CC%%SPP+1%01" IndentLevel="1" HelpContext="SWA-Szene-Lamellenposition" />
                           </when>

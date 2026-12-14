@@ -38,9 +38,9 @@
               </ParameterBlock>
               <!-- interlocked channel: the pause of the pair, stored in the owner %SyN% (same ParameterRef as there) -->
               <ParameterBlock Id="%AID%_PB-nnn" Name="InterlockPausePart">
-                <choose ParamRefId="%AID%_P-%TT%%CC%079_R-%TT%%CC%07901">
+                <choose ParamRefId="%AID%_P-%TT%%CC%076_R-%TT%%CC%07601">
                   <when test="%SyN%">
-                    <ParameterRefRef RefId="%AID%_UP-%TT%%SyCC%077_R-%TT%%SyCC%07701" IndentLevel="2" HelpContext="SWA-Umschaltpause" />
+                    <ParameterRefRef RefId="%AID%_UP-%TT%%SyCC%075_R-%TT%%SyCC%07501" IndentLevel="2" HelpContext="SWA-Umschaltpause" />
                   </when>
                 </choose>
               </ParameterBlock>
