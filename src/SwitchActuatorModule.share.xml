@@ -495,19 +495,19 @@
               <Parameter Id="%AID%_P-%TT%00002" Name="CheckForOneChannel" ParameterType="%AID%_PT-CheckBox" Text="" Value="1" Access="None" />
               <!-- the hardware has front controls (buttons, "Frontbedienung"): default from %SWA_HasFrontControls%, an application
                    with a hardware selection can set it by Assign -->
-              <Parameter Id="%AID%_P-%TT%00035" Name="HardwareVariantHasFrontControls" ParameterType="%AID%_PT-CheckBox" Text="" Value="%SWA_HasFrontControls%" Access="None" />
+              <Parameter Id="%AID%_P-%TT%00035" Name="HardwareVariantHasFrontControls" ParameterType="%AID%_PT-CheckBox" Text="" Value="%SWA_HasFrontControls%" Access="None" op:hardwareDefault="true" />
               <!-- the hardware detects the loss of the (bus) voltage: default from %SWA_HasPowerLossDetection% -->
-              <Parameter Id="%AID%_P-%TT%00036" Name="HardwareVariantHasPowerLossDetection" ParameterType="%AID%_PT-CheckBox" Text="" Value="%SWA_HasPowerLossDetection%" Access="None" />
+              <Parameter Id="%AID%_P-%TT%00036" Name="HardwareVariantHasPowerLossDetection" ParameterType="%AID%_PT-CheckBox" Text="" Value="%SWA_HasPowerLossDetection%" Access="None" op:hardwareDefault="true" />
               <!-- hardware with a power measurement per relay: set by the application (Assign), offers the automatic travel time
                    measurement of the roller shutter -->
-              <Parameter Id="%AID%_P-%TT%00004" Name="HardwareVariantCanMeasure" ParameterType="%AID%_PT-OnOffYesNo" Text="" Value="0" Access="None"/>
+              <Parameter Id="%AID%_P-%TT%00004" Name="HardwareVariantCanMeasure" ParameterType="%AID%_PT-OnOffYesNo" Text="" Value="0" Access="None" op:hardwareDefault="true" />
               <!-- set by the application (Assign), if the hardware has a temperature sensor -->
-              <Parameter Id="%AID%_P-%TT%00019" Name="HardwareVariantHasTemperature" ParameterType="%AID%_PT-OnOffYesNo" Text="" Value="0" Access="None"/>
+              <Parameter Id="%AID%_P-%TT%00019" Name="HardwareVariantHasTemperature" ParameterType="%AID%_PT-OnOffYesNo" Text="" Value="0" Access="None" op:hardwareDefault="true" />
               <!-- the published ids UP-%TT%00003 "Hardware-Variante" and P-%TT%00017/P-%TT%00018 "Verfügbare Kanäle" (8/6) of the
                    removed hardware selection are not reused -->
               <Union SizeInBit="16">
                 <Memory CodeSegment="%AID%_RS-04-00000" Offset="0" BitOffset="0" />
-                <Parameter Id="%AID%_UP-%TT%00001" Name="VisibleChannels" ParameterType="%AID%_PT-SWANumChannels" Offset="0" BitOffset="0" Text="Verfügbare Kanäle" Value="%SWA_NumChannelsDefault%" SuffixText=" von %N%" Access="None"/>
+                <Parameter Id="%AID%_UP-%TT%00001" Name="VisibleChannels" ParameterType="%AID%_PT-SWANumChannels" Offset="0" BitOffset="0" Text="Verfügbare Kanäle" Value="%SWA_NumChannelsDefault%" SuffixText=" von %N%" Access="None" op:hardwareDefault="true" />
                 <!-- byte 1 free (formerly the hardware variant) -->
               </Union>
               <!-- the published ids UP-%TT%00005 to UP-%TT%00014 "Gesamtleistung senden"/"Gesamtstrom senden" (measurement, now in OFM-PowerSensor) are not reused -->
