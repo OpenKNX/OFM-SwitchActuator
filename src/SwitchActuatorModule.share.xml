@@ -6,6 +6,10 @@
   <!-- the hardware detects the loss of the (bus) voltage (SAVE_INTERRUPT_PIN, savePower()/restorePower()). 0: "bei
        Busspannungsverlust/-wiederkehr" are hidden (e.g. KNX IP devices without such a detection) -->
   <op:config name="%SWA_HasPowerLossDetection%" value="1" />
+  <!-- the hardware has a temperature sensor: offers "Gerätetemperatur" -->
+  <op:config name="%SWA_HasTemperature%" value="0" />
+  <!-- the hardware measures the current of every relay: offers the automatic travel time measurement of the roller shutter -->
+  <op:config name="%SWA_CanMeasure%" value="0" />
   <!-- roller shutter: default of "Automatische Fahrzeitmessung" (1 for a device with its own measurement of the motor current) -->
   <op:config name="%SWA_ShutterAutoMeasureDefault%" value="0" />
   <!-- synchronous switching and interlock: a change of this parameter (ParameterRef id) recalculates SWA_Relation (e.g. a hardware
@@ -498,11 +502,11 @@
               <Parameter Id="%AID%_P-%TT%00035" Name="HardwareVariantHasFrontControls" ParameterType="%AID%_PT-CheckBox" Text="" Value="%SWA_HasFrontControls%" Access="None" op:hardwareDefault="true" />
               <!-- the hardware detects the loss of the (bus) voltage: default from %SWA_HasPowerLossDetection% -->
               <Parameter Id="%AID%_P-%TT%00036" Name="HardwareVariantHasPowerLossDetection" ParameterType="%AID%_PT-CheckBox" Text="" Value="%SWA_HasPowerLossDetection%" Access="None" op:hardwareDefault="true" />
-              <!-- hardware with a power measurement per relay: set by the application (Assign), offers the automatic travel time
-                   measurement of the roller shutter -->
-              <Parameter Id="%AID%_P-%TT%00004" Name="HardwareVariantCanMeasure" ParameterType="%AID%_PT-OnOffYesNo" Text="" Value="0" Access="None" op:hardwareDefault="true" />
-              <!-- set by the application (Assign), if the hardware has a temperature sensor -->
-              <Parameter Id="%AID%_P-%TT%00019" Name="HardwareVariantHasTemperature" ParameterType="%AID%_PT-OnOffYesNo" Text="" Value="0" Access="None" op:hardwareDefault="true" />
+              <!-- hardware with a power measurement per relay, offers the automatic travel time measurement of the roller shutter:
+                   default from %SWA_CanMeasure%, an application with a hardware selection can set it by Assign -->
+              <Parameter Id="%AID%_P-%TT%00004" Name="HardwareVariantCanMeasure" ParameterType="%AID%_PT-OnOffYesNo" Text="" Value="%SWA_CanMeasure%" Access="None" op:hardwareDefault="true" />
+              <!-- the hardware has a temperature sensor: default from %SWA_HasTemperature%, otherwise like HardwareVariantCanMeasure -->
+              <Parameter Id="%AID%_P-%TT%00019" Name="HardwareVariantHasTemperature" ParameterType="%AID%_PT-OnOffYesNo" Text="" Value="%SWA_HasTemperature%" Access="None" op:hardwareDefault="true" />
               <!-- the published ids UP-%TT%00003 "Hardware-Variante" and P-%TT%00017/P-%TT%00018 "Verfügbare Kanäle" (8/6) of the
                    removed hardware selection are not reused -->
               <Union SizeInBit="16">
@@ -652,6 +656,9 @@
                 <ParameterRefRef RefId="%AID%_P-%TT%00035_R-%TT%0003501" />
                 <!-- HardwareVariantHasPowerLossDetection is only used in a choose of the channel pages (Access="None") -->
                 <ParameterRefRef RefId="%AID%_P-%TT%00036_R-%TT%0003601" />
+                <!-- the same for HardwareVariantHasTemperature (this page) and HardwareVariantCanMeasure (channel pages) -->
+                <ParameterRefRef RefId="%AID%_P-%TT%00019_R-%TT%0001901" />
+                <ParameterRefRef RefId="%AID%_P-%TT%00004_R-%TT%0000401" />
                 <choose ParamRefId="%AID%_P-%TT%00035_R-%TT%0003501">
                   <when test="1">
                     <ParameterSeparator Id="%AID%_PS-nnn" Text="" UIHint="HorizontalRuler" />
