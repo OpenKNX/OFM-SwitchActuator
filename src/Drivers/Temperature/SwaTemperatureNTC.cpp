@@ -20,6 +20,9 @@ float SwaTemperatureNTC::readRatio()
 #if defined(ARDUINO_ARCH_ESP32)
     // calibrated reading, default attenuation covers up to ~3.1 V
     return analogReadMilliVolts(OPENKNX_SWA_NTC_PIN) / OPENKNX_SWA_NTC_VCC_MV;
+#elif defined(ARDUINO_ARCH_ESP8266)
+    // 10 bit, full scale 1.0 V. Below about 16 °C (32k/10k) the ADC is saturated, colder is not shown
+    return analogRead(OPENKNX_SWA_NTC_PIN) * 1000.0f / 1023.0f / OPENKNX_SWA_NTC_VCC_MV;
 #else
     return analogRead(OPENKNX_SWA_NTC_PIN) / 4095.0f;
 #endif
