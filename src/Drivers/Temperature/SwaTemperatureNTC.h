@@ -11,7 +11,7 @@
 //   OPENKNX_SWA_NTC_NOMINAL_TEMP        nominal temperature in degree celsius (usually 25)
 //   OPENKNX_SWA_NTC_BETA                beta value of the NTC
 // optional:
-//   OPENKNX_SWA_NTC_VCC_MV              supply voltage of the divider in mV (default 3300, ESP32 only)
+//   OPENKNX_SWA_NTC_VCC_MV              supply voltage of the divider in mV (default 3300, ESP32 and ESP8266 only)
 //   OPENKNX_SWA_NTC_INTERVAL            read interval in ms (default 1000)
 //   OPENKNX_SWA_NTC_OFFSET              correction added to the result in K (default 0)
 #ifdef OPENKNX_SWA_NTC_PIN
